@@ -103,6 +103,9 @@ body.meibuy #chixinTestFrame { border-color: #ef6c00 !important; }
 .mb-vpay-nums { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-bottom: 8px; font-variant-numeric: tabular-nums; }
 .mb-vpay-nums .due b { color: var(--red-d); font-size: 16px; }
 .mb-vpay-nums .ok b { color: var(--green); }
+.mb-bank-edit { margin: 10px 0 12px; padding: 12px; background: #faf5ea; border: 1px solid var(--line); border-radius: 12px; }
+.mb-bank-edit h4 { margin: 0 0 6px; font-size: 15.5px; color: var(--red-d); }
+.mb-bank-warn { padding: 7px 10px; margin-bottom: 6px; background: #fff3e0; border: 1px solid #ef6c00; border-radius: 8px; font-size: 13.5px; color: #8a3b00; font-weight: 700; }
 .mb-form label { display: block; font-size: 14px; color: var(--mute); margin-top: 8px; }
 .mb-form select, .mb-form input[type=number], .mb-form input[type=text], .mb-form input[type=tel] { display: block; width: 100%; font: inherit; font-size: 17px; padding: 10px; border: 2px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); margin-top: 2px; }
 .mb-form .mb-chk { display: flex; gap: 8px; align-items: flex-start; font-size: 15px; color: var(--ink); margin-top: 10px; }

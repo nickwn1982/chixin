@@ -358,7 +358,7 @@
       full.forEach(function (k) {
         var isFin = (r.financeOf || []).indexOf(k) >= 0, isCol = (r.collectorOf || []).indexOf(k) >= 0;
         if (isFin || isCol || r.isAdmin) h += weeklyCheatSheetCard(k);
-        if (isFin || r.isAdmin) h += mondayCard(k) + surplusAdminCard(k);
+        if (isFin || r.isAdmin) h += mondayCard(k) + surplusAdminCard(k, mb);
         if (isCol || r.isAdmin) h += wedCard(k) + vendorPayCard(k) + surplusSendCard(k, mb);
       });
     }
@@ -396,9 +396,28 @@
         '<div class="mb-form"><label>把「尚未指派」的訂單全部歸入</label><select data-role="toBatch">' + batchOptions(k, '', []) + '</select></div>' +
         '<div class="mb-actions"><button type="button" class="mb-big" data-mb="assign" data-stall="' + k + '">歸入這個梯次（按兩下確認）</button></div><div class="mb-msg" data-role="assignMsg"></div></div></div>';
   }
-  function surplusAdminCard(k) {
+  function surplusAdminCard(k, mb) {
+    var fin = ((mb && mb.booths && mb.booths[k]) || {}).finance || '', b = (mb && mb.banks && mb.banks[fin]) || null;
+    var isSelf = fin && H.S.data.name === fin;
+    var isTestAcct = !!(b && (/測試/.test(b.holder || '') || b.account === '99990000123456'));
+    var bankBox = '<div class="mb-bank-edit" data-role="bankEdit" data-stall="' + k + '"><h4>💳 公用收款帳號（' + esc(fin || '本攤財務') + '）</h4>';
+    if (isTestAcct) bankBox += '<div class="mb-bank-warn">⚠ 目前為測試用預設帳號，得知正式帳號後請直接修改並按儲存。</div>';
+    if (isSelf) {
+      bankBox += '<div class="mb-form">' +
+        '<label>銀行代碼與名稱</label><input type="text" maxlength="30" data-role="bkBank" value="' + esc(b ? b.bank : '') + '" placeholder="例：822 中國信託">' +
+        '<label>帳號（6～16 位數字）</label><input type="tel" inputmode="numeric" maxlength="20" data-role="bkAcct" value="' + esc(b ? b.account : '') + '" placeholder="例：123456789012">' +
+        '<label>戶名</label><input type="text" maxlength="20" data-role="bkHolder" value="' + esc(b ? b.holder : fin) + '" placeholder="例：林筱雯">' +
+        '<div class="mb-actions"><button type="button" class="mb-big" data-mb="saveMyBank" data-stall="' + k + '">💾 儲存公用收款帳號</button></div>' +
+        '<div class="mb-msg" data-role="bankMsg"></div></div>';
+    } else if (b) {
+      bankBox += '<div class="mb-bank">' + esc(b.bank) + '｜<b>' + esc(b.account) + '</b><br><small>戶名：' + esc(b.holder) + '</small></div>' +
+        '<div class="hint" style="margin-top:4px">由 ' + esc(fin) + ' 本人登入此頁即可直接修改正式帳號。</div>';
+    } else {
+      bankBox += '<div class="hint">尚未設定公用帳號，請由 ' + esc(fin || '本攤財務') + ' 登入此頁填寫。</div>';
+    }
+    bankBox += '</div>';
     return '<div class="mb-card"><h3>🏦 盈餘入帳確認｜' + STALL_SHORT[k] + '</h3><div class="hint">麗如／玉華匯入公用帳戶後會出現在這裡，核對存摺末五碼後按「確認入帳」。</div>' +
-      '<div data-autoload="surplus:' + k + '"><p class="hint">讀取中…</p></div></div>';
+      bankBox + '<div data-autoload="surplus:' + k + '"><p class="hint">讀取中…</p></div></div>';
   }
   function wedCard(k) {
     return '<div class="mb-card"><h3>🚚 週三發貨＆收款點名｜' + STALL_SHORT[k] + '</h3><div class="hint">同學來領貨：按「已領貨」；收到全額：按「已繳全額」（都要按兩下確認，會寫入試算表）。</div>' +
@@ -603,6 +622,23 @@
       case 'fillVpay': {
         var inp = card.querySelector('[data-role=amount]');
         if (inp) { inp.value = t.getAttribute('data-amt') || ''; inp.focus(); }
+        return;
+      }
+      case 'saveMyBank': {
+        var bf = card.querySelector('[data-role=bankEdit]'), bm = bf && bf.querySelector('[data-role=bankMsg]');
+        var bank = bf.querySelector('[data-role=bkBank]').value.trim();
+        var acct = bf.querySelector('[data-role=bkAcct]').value.replace(/[\s-]/g, '');
+        var holder = bf.querySelector('[data-role=bkHolder]').value.trim();
+        if (!bank) return msg(bm, '請填銀行代碼與名稱（例：822 中國信託）');
+        if (!/^\d{6,16}$/.test(acct)) return msg(bm, '帳號請填 6～16 位數字');
+        t.disabled = true;
+        call({ action: 'setMyBank', bank: bank, account: acct, holder: holder }).then(function (r) {
+          t.disabled = false;
+          if (!r || !r.ok) return msg(bm, (r && r.error) || '儲存失敗');
+          var mb2 = info(); if (mb2 && mb2.banks && r.bank) mb2.banks[H.S.data.name] = r.bank;
+          var w = bf.querySelector('.mb-bank-warn'); if (w && !/測試/.test(holder) && acct !== '99990000123456') w.remove();
+          msg(bm, '已儲存公用收款帳號 ✓（麗如／玉華重新整理即可看到新帳號）', true);
+        }, function () { t.disabled = false; msg(bm, '網路不穩，請再按一次'); });
         return;
       }
       case 'assign': {
