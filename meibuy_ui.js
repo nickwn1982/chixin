@@ -123,10 +123,15 @@
     return { r: r, staff: staff };
   }
   function shortItems(content) {
-    return String(content || '').split(/、|，|,/).map(function (p) {
-      var m = p.match(/^(.*?)[×xX＊*]\s*(\d+)\s*$/), name = (m ? m[1] : p).replace(/-[^-]*$/, '').trim(), q = m ? m[2] : '';
+    return String(content || '').replace(/【[^】]*】/g, '').split(/、|，|,/).map(function (p) {
+      var m = p.match(/^(.*?)[×xX＊*]\s*(\d+)\s*$/);
+      var raw = (m ? m[1] : p).trim(), q = m ? m[2] : '';
+      var di = raw.indexOf('-');
+      var name = (di >= 0 ? raw.slice(0, di) : raw).trim();
+      var spec = (di >= 0 ? raw.slice(di + 1) : '').replace(/（包裝貼[^）]*）/g, '').replace(/[|｜].*$/, '').trim();
       if (name.length > 12) name = name.slice(0, 11) + '…';
-      return name + (q ? '×' + q : '');
+      if (spec.length > 10) spec = spec.slice(0, 9) + '…';
+      return name + (spec ? '(' + spec + ')' : '') + (q ? '×' + q : '');
     }).filter(String).join('、');
   }
   function weekday(dk) { var p = String(dk).split('-').map(Number), d = new Date(Date.UTC(p[0], p[1] - 1, p[2])); return isNaN(d) ? '' : '日一二三四五六'.charAt(d.getUTCDay()); }
