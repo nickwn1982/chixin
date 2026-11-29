@@ -416,7 +416,7 @@
       bankBox += '<div class="hint">尚未設定公用帳號，請由 ' + esc(fin || '本攤財務') + ' 登入此頁填寫。</div>';
     }
     bankBox += '</div>';
-    return '<div class="mb-card"><h3>🏦 盈餘入帳確認｜' + STALL_SHORT[k] + '</h3><div class="hint">麗如／玉華匯入公用帳戶後會出現在這裡，核對存摺末五碼後按「確認入帳」。</div>' +
+    return '<div class="mb-card"><h3>🏦 盈餘入帳確認｜' + STALL_SHORT[k] + '</h3><div class="hint">林筱雯／玉華匯入公用帳戶後會出現在這裡，核對存摺末五碼後按「確認入帳」。</div>' +
       bankBox + '<div data-autoload="surplus:' + k + '"><p class="hint">讀取中…</p></div></div>';
   }
   function wedCard(k) {
@@ -637,7 +637,7 @@
           if (!r || !r.ok) return msg(bm, (r && r.error) || '儲存失敗');
           var mb2 = info(); if (mb2 && mb2.banks && r.bank) mb2.banks[H.S.data.name] = r.bank;
           var w = bf.querySelector('.mb-bank-warn'); if (w && !/測試/.test(holder) && acct !== '99990000123456') w.remove();
-          msg(bm, '已儲存公用收款帳號 ✓（麗如／玉華重新整理即可看到新帳號）', true);
+          msg(bm, '已儲存公用收款帳號 ✓（林筱雯／玉華重新整理即可看到新帳號）', true);
         }, function () { t.disabled = false; msg(bm, '網路不穩，請再按一次'); });
         return;
       }

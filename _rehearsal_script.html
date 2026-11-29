@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>小美團 MeiBuy｜筱雯學姊 17:30 演練逐字稿與畫面圖解</title>
+<style>
+  :root {
+    --cream: #fbf6ec; --dark: #341812; --red: #a8321f; --red-d: #7f2416;
+    --green: #2f6b4f; --gold: #c8963e; --ink: #2e241f; --mute: #7a7168; --line: #dfd2be;
+    --say-bg: #fffdf8; --warn-bg: #fff4e5; --warn-bd: #e6a23c;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: #efe7d8; color: var(--ink);
+    font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+    line-height: 1.65; font-size: 15px;
+  }
+  .hero {
+    background: var(--dark); color: #fff; padding: 28px 24px 22px;
+    border-bottom: 5px solid var(--gold);
+  }
+  .hero .sub { color: #e2b46d; font-size: 13px; font-weight: 700; letter-spacing: .05em; }
+  .hero h1 { margin: 6px 0 8px; font-size: 26px; line-height: 1.3; }
+  .hero p { margin: 0; opacity: .88; font-size: 14px; }
+  .wrap { max-width: 1080px; margin: 22px auto 60px; padding: 0 16px; display: flex; flex-direction: column; gap: 20px; }
+
+  .prep-card {
+    background: #fff; border: 2px solid var(--gold); border-radius: 14px; padding: 18px 20px;
+    box-shadow: 0 4px 14px rgba(46,36,31,.07);
+  }
+  .prep-card h2 { margin: 0 0 10px; font-size: 18px; color: var(--red-d); }
+  .prep-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+  .prep-item { background: var(--cream); border-radius: 10px; padding: 10px 12px; font-size: 14px; }
+  .prep-item b { display: block; color: var(--dark); margin-bottom: 2px; }
+
+  .stage {
+    background: var(--cream); border: 1px solid var(--line); border-radius: 16px; padding: 22px;
+    box-shadow: 0 4px 16px rgba(46,36,31,.08);
+  }
+  .stage-head {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 8px; border-bottom: 2px solid var(--line); padding-bottom: 12px; margin-bottom: 18px;
+  }
+  .stage-tag {
+    background: var(--red); color: #fff; font-size: 12px; font-weight: 700;
+    padding: 3px 10px; border-radius: 99px;
+  }
+  .stage-title { margin: 0; font-size: 20px; color: var(--dark); font-weight: 800; }
+  .stage-time { font-size: 13px; color: var(--mute); font-weight: 700; }
+
+  .grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 22px; align-items: start; }
+  @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } }
+
+  .say-box {
+    background: var(--say-bg); border-left: 5px solid var(--red); border-radius: 0 12px 12px 0;
+    padding: 14px 16px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(0,0,0,.04);
+  }
+  .say-label { font-size: 12px; font-weight: 800; color: var(--red); margin-bottom: 6px; letter-spacing: .04em; }
+  .say-box p { margin: 0 0 8px; }
+  .say-box p:last-child { margin-bottom: 0; }
+
+  .tip-box {
+    background: var(--warn-bg); border: 1px solid var(--warn-bd); border-radius: 12px;
+    padding: 12px 14px; font-size: 13.5px;
+  }
+  .tip-box b { color: #8a5300; display: block; margin-bottom: 4px; }
+  .tip-box ul { margin: 0; padding-left: 18px; }
+  .tip-box li { margin-bottom: 4px; }
+
+  .phone {
+    background: #fbf6ec; border: 2px solid #d5c4aa; border-radius: 18px; overflow: hidden;
+    box-shadow: 0 6px 18px rgba(46,36,31,.12); font-size: 12.5px;
+  }
+  .test-bar { background: #e65100; color: #fff; font-size: 11px; font-weight: 700; padding: 4px 10px; }
+  .ph-head { background: var(--red); color: #fff; text-align: center; padding: 9px 10px; border-bottom: 3px solid var(--gold); position: relative; }
+  .ph-head small { display: block; font-size: 10px; opacity: .9; }
+  .ph-head b { font-size: 15px; }
+  .ph-help { position: absolute; right: 8px; top: 10px; font-size: 10px; border: 1px solid rgba(255,255,255,.7); border-radius: 99px; padding: 1px 7px; }
+  .ph-body { padding: 10px; }
+  .ph-card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px; margin-bottom: 8px; }
+  .ph-card:last-child { margin-bottom: 0; }
+  .ph-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 8px; text-align: center; font-size: 11px; }
+  .ph-tabs span { border: 1px solid var(--line); border-radius: 7px; padding: 4px 2px; background: #fff; color: var(--mute); }
+  .ph-tabs span.on { border-color: var(--red); color: var(--red-d); background: #fff4f0; font-weight: 700; }
+  .ph-kpi { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-top: 6px; text-align: center; }
+  .ph-kpi div { background: #faf5ea; border-radius: 7px; padding: 5px 3px; }
+  .ph-kpi small { display: block; font-size: 10px; color: var(--mute); }
+  .ph-kpi b { font-size: 13px; }
+  .ph-kpi .g b { color: var(--green); }
+  .ph-btn { display: block; width: 100%; text-align: center; background: var(--red); color: #fff; font-weight: 700; padding: 7px; border-radius: 8px; margin-top: 7px; font-size: 12px; }
+  .ph-btn.ghost { background: #fff; color: var(--green); border: 1.5px solid var(--green); }
+  .ph-btn.done { background: #dcefe2; color: #17472f; border: 1px solid #b8dec5; }
+  .ph-tbl { width: 100%; border-collapse: collapse; font-size: 11.5px; margin-top: 6px; }
+  .ph-tbl th, .ph-tbl td { border-bottom: 1px solid var(--line); padding: 4px 2px; text-align: right; }
+  .ph-tbl th:first-child, .ph-tbl td:first-child { text-align: left; }
+  .ph-tbl tfoot td { font-weight: 700; border-top: 1.5px solid var(--line); }
+  .ph-line { background: #2e241f; color: #f6efe4; border-radius: 8px; padding: 8px 10px; font-size: 11px; line-height: 1.45; white-space: pre-line; margin-top: 7px; }
+  .ph-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+  .badge { display: inline-block; font-size: 10.5px; font-weight: 700; padding: 1px 7px; border-radius: 99px; background: #dcefe2; color: #17472f; }
+  .badge.wait { background: #eee; color: #555; }
+  .qa-tbl { width: 100%; border-collapse: collapse; background: #fff; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); font-size: 14px; }
+  .qa-tbl th { background: var(--dark); color: #fff; text-align: left; padding: 10px 14px; }
+  .qa-tbl td { padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .qa-tbl tr:last-child td { border-bottom: 0; }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="sub">2026-11-28 17:30 LINE 通話演練腳本｜第二攤 天父的暖暖包</div>
+  <h1>小美團 MeiBuy｜給筱雯學姊的演練逐字稿（圖文對照版）</h1>
+  <p>照著念就不會講錯！左欄是可以直接說出口的台詞與關鍵提醒，右欄是學姊手機／電腦上看到的對應畫面。</p>
+</header>
+
+<main class="wrap">
+
+  <section class="prep-card">
+    <h2>✅ 通話前 30 秒自我檢查</h2>
+    <div class="prep-grid">
+      <div class="prep-item"><b>1. 確認測試環境已清空</b>測試庫已還原成演練前狀態（4 筆未指派訂單、盈餘紀錄已清空），今天下午測試不會卡住。</div>
+      <div class="prep-item"><b>2. 請學姊開的兩個網址</b>前台：<code>/chixin/my/?test=1</code>（通關碼 <code>666666</code>）<br>試算表：測試暖暖包訂購單表（已先寄給學姊）</div>
+      <div class="prep-item"><b>3. 核心心法先記住</b><b>第二攤走「全額模式」</b>：同學對林筱雯／玉華繳全額；林筱雯／玉華付廠商成本後，剩餘盈餘匯入筱雯公用帳戶。</div>
+    </div>
+  </section>
+
+  <section class="stage">
+    <div class="stage-head">
+      <div><span class="stage-tag">開場｜約 1 分鐘</span><h2 class="stage-title">建立安心感 ＆ 說明第二攤為什麼改用「全額模式」</h2></div>
+      <span class="stage-time">重點：先讓學姊放心亂按</span>
+    </div>
+    <div class="grid">
+      <div>
+        <div class="say-box">
+          <div class="say-label">🎙 你可以這樣說</div>
+          <p>「筱雯學姊平安～謝謝學姊撥空！今天我們用的這個連結上面有<strong>橘色測試條</strong>，寫『測試模式（不會影響正式資料）』，所以等一下不管怎麼點、怎麼按，都完全不會動到正式的訂單跟帳，學姊可以很放心地跟著我操作一次。」</p>
+          <p>「我們這次把漢堡給的 6 步驟分工流程，直接整合進我們新取名的小系統，叫做<strong>『小美團 MeiBuy』</strong>。特別跟學姊說明一下：<strong>第一、三攤還是走『利潤模式』</strong>（同學自己分開繳成本跟利潤），但<strong>我們第二攤已經照漢堡的流程圖改成『全額模式』</strong>——也就是同學週三領貨時直接繳全額給麗如跟玉華，由林筱雯、玉華統一付給希望種子跟法鉑貨款，最後把剩下的盈餘匯進學姊指定的公用帳戶，這樣同學最不會搞混！」</p>
+        </div>
+        <div class="tip-box">
+          <b>⚠️ 防講錯提醒</b>
+          <ul>
+            <li>不要再說「三攤都走利潤模式」，要明確說「二攤對同學收全額、對廠商一樣是付成本（進貨價），兩邊完全不衝突」。</li>
+            <li>如果學姊問「那我還是攤位財務嗎？」，回答：「對！學姊是二攤總財務／理貨窗口，麗如跟玉華是週三現場收全額＋付廠商的窗口，最後盈餘全部匯回學姊這邊。」</li>
+          </ul>
+        </div>
+      </div>
+      <div class="phone">
+        <div class="test-bar">🧪 測試模式（不會影響正式資料）｜通關碼 666666</div>
+        <div class="ph-head"><small>巴拿巴義賣團購</small><b>小美團 MeiBuy</b><span class="ph-help">？怎麼用</span></div>
+        <div class="ph-body">
+          <div class="ph-card">
+            <b>同學專用｜登入</b>
+            <div style="margin-top:6px;font-size:12px;">我的名字：<b>林筱雯</b></div>
+            <div style="margin-top:4px;font-size:12px;">通關碼：<b>666666</b>（測試統一碼）</div>
+            <div class="ph-btn">查看我的訂單</div>
+          </div>
+          <div class="ph-card" style="background:#faf5ea;font-size:11.5px;">
+            💡 <b>右上角「？怎麼用」</b>：規則、截止日、各攤窗口全部收在裡面，首頁不再放落落長的公告。
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="stage">
+    <div class="stage-head">
+      <div><span class="stage-tag">步驟 1｜約 2 分鐘</span><h2 class="stage-title">登入「林筱雯」＆ 看懂 4 個分頁（一般同學只有 3 個）</h2></div>
+      <span class="stage-time">操作：選林筱雯登入</span>
+    </div>
+    <div class="grid">
+      <div>
+        <div class="say-box">
+          <div class="say-label">🎙 你可以這樣說</div>
+          <p>「請學姊選『林筱雯』，通關碼輸入 <code>666666</code> 按登入。進來後上面只會看到 3 個最重要的數字（未結案、待收款、下次取貨日期），下面有四個很白話的分頁：」</p>
+          <p>「第一個<strong>『誰找我訂』</strong>，就是親友用你的連結下的單；第二個<strong>『我要分享』</strong>，裡面有專屬連結、LINE 推薦話術跟 QR Code，按一下就能轉傳；第三個<strong>『我要交錢』</strong>，二攤同學點進去只會看到一個『應繳全額』的數字，不會拆兩筆造成誤會。」</p>
+          <p>「最後第四個<strong>『🛠 同工專區』</strong>，一般同學登入是<strong>完全看不到</strong>這個分頁的，只有我們有負責管帳、理貨或組長的同工才看得到。學姊平時每週只要進這個『同工專區』就夠了！」</p>
+        </div>
+        <div class="tip-box">
+          <b>💡 操作小提醒</b>
+          <ul>
+            <li>可以順便點一下右上角<strong>「？怎麼用」</strong>彈窗讓學姊看一眼（改密碼、查截止日與窗口都在這裡）。</li>
+          </ul>
+        </div>
+      </div>
+      <div class="phone">
+        <div class="test-bar">🧪 測試模式（不會影響正式資料）｜通關碼 666666</div>
+        <div class="ph-head"><small>巴拿巴義賣團購</small><b>小美團 MeiBuy</b><span class="ph-help">？怎麼用</span></div>
+        <div class="ph-body">
+          <div class="ph-card">
+            <div style="display:flex;justify-content:space-between;"><span><b>林筱雯</b> <span class="badge">第二攤</span> <span class="badge">同工</span></span><span style="font-size:11px;color:var(--mute);">重新整理｜登出</span></div>
+            <div class="ph-kpi">
+              <div><small>未結案</small><b>0 筆</b></div>
+              <div><small>待收款</small><b>$0</b></div>
+              <div><small>下次取貨</small><b>12/02 (三)</b></div>
+            </div>
+          </div>
+          <div class="ph-tabs">
+            <span>🧾 誰找我訂</span><span>📣 我要分享</span><span>💰 我要交錢</span><span class="on">🛠 同工專區</span>
+          </div>
+          <div class="ph-card" style="font-size:11.5px;color:var(--mute);">
+            ▲ 一般同學（如曾雅玲）登入時，系統會自動隱藏「🛠 同工專區」，只留前 3 個分頁。
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="stage">
+    <div class="stage-head">
+      <div><span class="stage-tag">步驟 2｜約 4 分鐘（筱雯核心）</span><h2 class="stage-title">週一彙整三合一表單、複製安全群組公告 ＆ 歸入梯次</h2></div>
+      <span class="stage-time">操作：點「產生本週彙整」</span>
+    </div>
+    <div class="grid">
+      <div>
+        <div class="say-box">
+          <div class="say-label">🎙 你可以這樣說</div>
+          <p>「現在我們點進<strong>『🛠 同工專區』</strong>，第一張卡就是學姊每週一要用的<strong>『📋 週一彙整＆下單｜二攤』</strong>。梯次預設選『尚未指派梯次（本週新單）』，學姊只要按這顆紅色按鈕<strong>『產生本週彙整』</strong>。」</p>
+          <p>「你看，漢堡流程圖要學姊每週一整理的 3 張表，系統一次幫你算好了：上面三格直接秀出<strong>同學應收全額 $2,960、廠商應付 $1,908、預估盈餘 $1,052</strong>；往下看有<strong>① 各廠商訂貨量與應付帳款</strong>（學姊照這個數量去跟希望種子、法鉑下單就好），還有<strong>② 每位同學的朋友訂單與應收全額</strong>。」</p>
+          <p>「接著是最方便的兩個按鈕：第一個<strong>『複製 LINE 群組確認公告』</strong>，學姊按下去直接貼到班群，系統會<strong>自動把進貨成本跟盈餘藏起來</strong>，群組裡只看得到品項數量跟每人週三要繳多少全額，完全不用擔心成本外洩！第二個<strong>『🖨 列印週三核對單』</strong>，可以存成 PDF 或印出來給林筱雯、玉華週三對照打勾。」</p>
+          <p>「最後提醒一個動作：等學姊跟廠商下完單後，把下面這個<strong>『📦 一鍵歸入本週梯次』</strong>打開，選本週梯次（例如 B1）按『歸入這個梯次』，這樣這批單就結案歸檔，下週一再按『尚未指派梯次』時才不會重複叫貨喔！」</p>
+        </div>
+        <div class="tip-box">
+          <b>⚠️ 操作與觀念提醒</b>
+          <ul>
+            <li><b>順序很重要</b>：先「產生本週彙整」確認無誤、複製公告並向廠商下單，<b>最後再按「一鍵歸入本週梯次」</b>（因為一歸入後，「尚未指派梯次」就會變 0 筆）。</li>
+            <li>演練時可實際點一次「複製 LINE 群組確認公告」，貼到你們的 LINE 對話框讓學姊親眼看到內容真的沒有成本。</li>
+          </ul>
+        </div>
+      </div>
+      <div class="phone">
+        <div class="ph-body">
+          <div class="ph-card">
+            <b>📋 週一彙整＆下單｜二攤</b>
+            <div style="font-size:11px;color:var(--mute);margin-top:4px;">梯次：尚未指派梯次（本週新單）</div>
+            <div class="ph-btn">產生本週彙整</div>
+            <div class="ph-kpi">
+              <div><small>同學應收全額</small><b>$2,960</b></div>
+              <div><small>廠商應付</small><b>$1,908</b></div>
+              <div class="g"><small>預估盈餘</small><b>$1,052</b></div>
+            </div>
+            <div style="font-weight:700;margin-top:8px;font-size:11.5px;">① 各廠商訂貨量與應付帳款</div>
+            <table class="ph-tbl">
+              <tr><th>廠商</th><th>數量</th><th>成本</th></tr>
+              <tr><td>希望種子咖啡（A/B款各1）</td><td>2</td><td>$600</td></tr>
+              <tr><td>法鉑（經典2/檀香3/紫羅蘭3）</td><td>8</td><td>$1,308</td></tr>
+            </table>
+            <div style="font-weight:700;margin-top:8px;font-size:11.5px;">② 每位同學應收全額</div>
+            <table class="ph-tbl">
+              <tr><td>周淑芬（7件）</td><td>$1,728</td></tr>
+              <tr><td>李益芬 / 温國政 / 陳麗如</td><td>$1,232</td></tr>
+              <tfoot><tr><td>合計（10件）</td><td>$2,960</td></tr></tfoot>
+            </table>
+            <div class="ph-btn">複製 LINE 群組確認公告</div>
+            <div class="ph-btn ghost">🖨 列印週三核對單</div>
+            <div class="ph-line">【小美團｜第二攤 天父的暖暖包】本週訂單確認
+💰 週三領貨請備妥全額（交給 陳林筱雯／符玉華）
+・周淑芬：7 件 $1,728 …（不含成本與盈餘）</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="stage">
+    <div class="stage-head">
+      <div><span class="stage-tag">步驟 3～5｜約 4 分鐘（麗如・玉華視角）</span><h2 class="stage-title">切換陳麗如登入：週三發貨收全額 ＆ 登記付廠商貨款</h2></div>
+      <span class="stage-time">操作：登出 → 換陳麗如登入</span>
+    </div>
+    <div class="grid">
+      <div>
+        <div class="say-box">
+          <div class="say-label">🎙 你可以這樣說</div>
+          <p>「接下來我切換成<strong>陳麗如</strong>的畫面，讓學姊看看週三麗如跟玉華在現場怎麼配合。」</p>
+          <p>「先看一般同學的<strong>『💰 我要交錢』</strong>分頁：麗如自己有 1 筆 $234 的單，畫面只會大大的寫<strong>『本週領貨應繳全額 $234，週三交給陳林筱雯／符玉華』</strong>，非常直覺。」</p>
+          <p>「再點進麗如的<strong>『🛠 同工專區』</strong>，她跟玉華看到的是<strong>『🚚 週三發貨＆收款點名｜二攤』</strong>。週三同學來領貨、繳錢時，她們就在手機上按這兩顆按鈕：按『已領貨』、按『已繳全額』——<strong>所有寫入動作都設計成按兩下確認</strong>（點一下變紅字再點一下才送出），避免現場忙的時候手滑誤按。登記完按鈕就會變綠色的『✓ 已領貨』、『✓ 已繳清』。」</p>
+          <p>「收齊全額後，她們滑到下面這張<strong>『🧾 登記付廠商貨款｜二攤』</strong>，選廠商（比如希望種子咖啡）、填金額 <code>$600</code>，記得<strong>務必跟廠商索取三聯式或電子發票（或有店章＋負責人章的收據）</strong>，抬頭開<strong>社團法人中華榮耀之光關懷協會</strong>、統編 <strong>85185247</strong>，勾選起來按登記付款，系統會產生一個內部流水號（像 <code>L0004</code>），萬一按錯要撤銷時可以對照。」</p>
+        </div>
+        <div class="tip-box">
+          <b>⚠️ 重要觀念提醒</b>
+          <ul>
+            <li><b>開票規則</b>：向廠商／包材商進貨<b>要開協會統編發票／收據</b>；但我們義賣賣給團購親友<b>免開發票</b>。</li>
+            <li><b>不用操作也沒關係</b>：如果林筱雯／玉華現場太忙，也可以拿學姊印出來的「週三核對單」紙本打勾，事後再補點網頁或試算表。</li>
+          </ul>
+        </div>
+      </div>
+      <div class="phone">
+        <div class="ph-body">
+          <div class="ph-card">
+            <b>🚚 週三發貨＆收款點名｜二攤</b>
+            <div style="border:1px solid var(--line);border-radius:8px;padding:7px;margin-top:6px;">
+              <div style="display:flex;justify-content:space-between;"><b>陳麗如</b><span>1 筆 1 件｜$234</span></div>
+              <div class="ph-row2">
+                <div class="ph-btn done" style="margin:0;">✓ 已領貨</div>
+                <div class="ph-btn done" style="margin:0;">✓ 已繳清</div>
+              </div>
+            </div>
+          </div>
+          <div class="ph-card">
+            <b>🧾 登記付廠商貨款｜二攤</b>
+            <div style="font-size:11px;margin-top:4px;">廠商：希望種子咖啡｜金額：<code>600</code></div>
+            <div style="font-size:11px;margin-top:4px;">☑ 已取得三聯發票／收據<br><span style="color:var(--mute);">抬頭：社團法人中華榮耀之光關懷協會｜統編：85185247</span></div>
+            <div class="ph-btn">登記付款</div>
+            <div style="color:var(--green);font-weight:700;font-size:11px;margin-top:4px;">已登記付廠商貨款 $600（L0004）✓</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="stage">
+    <div class="stage-head">
+      <div><span class="stage-tag">步驟 6｜約 3 分鐘（對帳閉環）</span><h2 class="stage-title">麗如匯出剩餘盈餘 → 筱雯學姊「確認入帳」</h2></div>
+      <span class="stage-time">操作：送出末五碼 → 換回林筱雯確認</span>
+    </div>
+    <div class="grid">
+      <div>
+        <div class="say-box">
+          <div class="say-label">🎙 你可以這樣說</div>
+          <p>「最後一步就是漢堡流程圖的第 6 步：麗如和玉華把貨款付完後，剩下的盈餘要匯進學姊指定的公用帳戶。她們在最下面這張<strong>『💸 匯盈餘到公用帳戶｜二攤』</strong>，可以直接按<strong>『一鍵複製 林筱雯 公用帳號』</strong>去轉帳（目前畫面上的 822 / 99990000123456 是測試假帳號，等一下演練完學姊再給我正式的公用帳號，我幫你設定上去）。」</p>
+          <p>「她們轉完帳後，填入匯款金額 <code>$1,052</code> 跟她們匯出帳號的末五碼（例如 <code>12345</code>），按『回報已匯盈餘』。」</p>
+          <p>「最後我登出換回<strong>林筱雯</strong>登入，進『同工專區』往下滑到<strong>『🏦 盈餘入帳確認｜二攤』</strong>，就會看到這筆 <code>$1,052（待確認）</code>。學姊核對一下網銀或存摺末五碼對了，就按這顆<strong>『確認入帳』</strong>，狀態變綠色<strong>『已確認』</strong>，這樣整週的帳就完全結清了！」</p>
+        </div>
+        <div class="tip-box">
+          <b>📌 演練結束前必問學姊的一件事</b>
+          <ul>
+            <li>「學姊，等一下可以給我妳指定的<strong>『公用帳戶（銀行代碼＋帳號＋戶名）』</strong>嗎？我設定進正式表裡，這樣正式上線後麗如跟玉華就能直接一鍵複製了。」</li>
+          </ul>
+        </div>
+      </div>
+      <div class="phone">
+        <div class="ph-body">
+          <div class="ph-card">
+            <b>💸 匯盈餘到公用帳戶｜二攤</b>
+            <div style="background:#faf5ea;border-radius:7px;padding:6px 8px;font-size:11px;margin:5px 0;">
+              收款：林筱雯<br>822｜<b>99990000123456</b><br>戶名：【測試用】林筱雯公用帳戶
+            </div>
+            <div class="ph-btn ghost">一鍵複製 林筱雯 公用帳號</div>
+            <div style="font-size:11px;margin-top:5px;">金額：<code>1052</code> ｜ 末五碼：<code>12345</code></div>
+            <div class="ph-btn">回報已匯盈餘</div>
+          </div>
+          <div class="ph-card">
+            <b>🏦 盈餘入帳確認｜二攤（林筱雯畫面）</b>
+            <div style="border:1px solid var(--line);border-radius:8px;padding:7px;margin-top:5px;background:#fffdf8;">
+              <div style="display:flex;justify-content:space-between;"><b>$1,052</b><span class="badge wait">待確認</span></div>
+              <div style="font-size:11px;color:var(--mute);">陳麗如 → 林筱雯｜匯款｜末五碼 12345</div>
+              <div class="ph-row2">
+                <div class="ph-btn" style="margin:0;">確認入帳</div>
+                <div class="ph-btn ghost" style="margin:0;">退回</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="stage">
+    <div class="stage-head">
+      <div><span class="stage-tag">收尾＆Q&amp;A｜約 1 分鐘</span><h2 class="stage-title">學姊可能會問的問題，這樣回答就對了</h2></div>
+    </div>
+    <table class="qa-tbl">
+      <thead><tr><th style="width:34%;">學姊可能會問…</th><th>你可以這樣回答</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><b>「那我什麼時候可以用正式版？」</b></td>
+          <td>今天演練完確認流程沒問題、也收到學姊的正式公用帳號後，我今晚就會把小美團正式切換上線，並把「正式版操作小抄＋圖文手冊」發在群組裡！</td>
+        </tr>
+        <tr>
+          <td><b>「那原本的 Google 試算表我還要去改嗎？」</b></td>
+          <td><b>不用！</b>所有點名、付款、盈餘確認在手機網頁上按一按就會自動寫入試算表。試算表只要留著當「查帳備份」就好，千萬不要去改裡面的公式欄。</td>
+        </tr>
+        <tr>
+          <td><b>「如果同學臨時說要取消或改單怎麼辦？」</b></td>
+          <td>為了帳務清楚，網頁不能自己刪單，請同學直接 LINE 找我（温國政）在後台取消；取消的單就不會被算進週一彙整裡。</td>
+        </tr>
+        <tr>
+          <td><b>「如果我或麗如現場不小心按錯金額呢？」</b></td>
+          <td>只要把畫面上的流水編號（像 <code>L0004</code>）記下來告訴我，或進試算表「結算紀錄」撤銷那一筆再重記就好，原本的紀錄都會留底不怕搞混。</td>
+        </tr>
+        <tr>
+          <td><b>「重要截止日期再對一次？」</b></td>
+          <td>第一波預購 <b>11/30（一）</b> 截止；最終預購＆盈餘繳交截止 <b>12/13（日）23:59</b>；最終財務結帳 <b>12/16（三）</b>。</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+</main>
+</body>
+</html>
