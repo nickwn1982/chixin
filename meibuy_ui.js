@@ -129,7 +129,7 @@
       var raw = (m ? m[1] : p).trim(), q = m ? m[2] : '';
       var di = raw.indexOf('-');
       var name = (di >= 0 ? raw.slice(0, di) : raw).trim();
-      var spec = (di >= 0 ? raw.slice(di + 1) : '').replace(/（包裝貼[^）]*）/g, '').replace(/[|｜].*$/, '').trim();
+      var spec = (di >= 0 ? raw.slice(di + 1) : '').replace(/（包裝貼[^）]*）/g, '').replace(/\s*[|｜]\s*(.*)$/, full ? ' $1' : '').trim();
       if (!full && name.length > 12) name = name.slice(0, 11) + '…';
       if (!full && spec.length > 10) spec = spec.slice(0, 9) + '…';
       return name + (spec ? '(' + spec + ')' : '') + (q ? '×' + q : '');
