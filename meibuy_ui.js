@@ -400,12 +400,13 @@
   function mondayCard(k) {
     return '<div class="mb-card" data-k2="' + k + '"><h3>📋 週一彙整＆下單｜' + STALL_SHORT[k] + '</h3>' +
       '<div class="hint">選梯次產生三張表，接著依序完成：<b>Step 1 複製群組公告 → Step 2 複製廠商叫貨單 → Step 3 歸入本週梯次</b>。</div>' +
-      '<div class="mb-form"><label>梯次</label><select data-role="batch">' + batchOptions(k, '未指派', [['未指派', '尚未指派梯次（本週新單）'], ['ALL', '全部梯次']]) + '</select></div>' +
+      '<div class="mb-form"><label>梯次</label><select data-role="batch">' + batchOptions(k, '未指派', [['未指派', '尚未歸梯次（還沒歸入任何梯次的訂單）'], ['ALL', '全部梯次']]) + '</select></div>' +
       '<div class="mb-actions"><button type="button" class="mb-big pri" data-mb="summary" data-stall="' + k + '">產生本週彙整</button></div>' +
       '<div class="mb-out" data-role="sumOut"></div>' +
       '<div class="mb-assign-box"><h4>📦 Step 3｜叫貨確認後，歸入本週梯次</h4>' +
-        '<div class="hint">確認已向廠商叫貨後，請按這裡把「尚未指派」的訂單歸入本週梯次，<b>避免下週重複叫貨</b>。</div>' +
-        '<div class="mb-form"><label>把「尚未指派」的訂單全部歸入</label><select data-role="toBatch">' + batchOptions(k, '', []) + '</select></div>' +
+        '<div class="hint">確認已向廠商叫貨後，請勾選這次叫貨的訂單歸入本週梯次，<b>避免下週重複叫貨</b>。</div>' +
+        '<div class="mb-pick" data-role="pickList"><p class="hint">先選「尚未歸梯次」按上面的「產生本週彙整」，這裡會列出訂單讓妳勾選。</p></div>' +
+        '<div class="mb-form"><label>把勾選的訂單歸入</label><select data-role="toBatch">' + batchOptions(k, '', []) + '</select></div>' +
         '<div class="mb-actions"><button type="button" class="mb-big" data-mb="assign" data-stall="' + k + '">歸入這個梯次（按兩下確認）</button></div><div class="mb-msg" data-role="assignMsg"></div></div></div>';
   }
   /* 梯次物流推進＋週三領貨公告 */
@@ -477,7 +478,7 @@
   }
   function wedCard(k) {
     return '<div class="mb-card"><h3>🚚 週三發貨＆收款點名｜' + STALL_SHORT[k] + '</h3><div class="hint">同學來領貨：按「已領貨」；收到全額：按「已繳全額」（都要按兩下確認，會寫入試算表）。</div>' +
-      '<div class="mb-form"><label>梯次</label><select data-role="wbatch" data-stall="' + k + '">' + batchOptions(k, 'ALL', [['ALL', '全部梯次'], ['未指派', '尚未指派梯次']]) + '</select></div>' +
+      '<div class="mb-form"><label>梯次</label><select data-role="wbatch" data-stall="' + k + '">' + batchOptions(k, 'ALL', [['ALL', '全部梯次'], ['未指派', '尚未歸梯次']]) + '</select></div>' +
       '<div data-autoload="roster:' + k + '" data-role="roster"><p class="hint">讀取中…</p></div></div>';
   }
   function vendorPayCard(k) {
@@ -627,6 +628,21 @@
   function vpoText(text, v) {
     return text + '\n\n🔗 麻煩點連結按一下確認接單，免登入：\n' + v._po.url + '\n（出貨後也請在同一頁按「已出貨」，謝謝！）';
   }
+  /* Step 3 勾選清單：只在「尚未歸梯次」彙整後出現，預設全勾 */
+  function pickListHtml(r) {
+    if (!r || r.batch !== '未指派') return '<p class="hint">要勾選訂單，請先把梯次選「尚未歸梯次」再按「產生本週彙整」。</p>';
+    var rows = [];
+    (r.students || []).forEach(function (s) {
+      (s.orders || []).forEach(function (o) {
+        rows.push('<label class="mb-pick-row"><input type="checkbox" data-role="pickId" value="' + esc(o.id) + '" checked>' +
+          '<span><b>' + esc(s.seller) + '</b>｜' + esc(o.buyer) + '<small>' + esc(shortItems(o.content)) + '｜' + esc(o.id) + (o.amount != null ? '｜' + money(o.amount) : '') + '</small></span></label>');
+      });
+    });
+    if (!rows.length) return '<p class="hint">目前沒有尚未歸梯次的訂單。</p>';
+    return '<div class="mb-pick-h"><span>這次叫貨的訂單（共 ' + rows.length + ' 筆，預設全勾）</span>' +
+      '<span><button type="button" class="mb-copy-sm" data-mb="pickAll" data-v="1">全選</button><button type="button" class="mb-copy-sm" data-mb="pickAll" data-v="0">全不選</button></span></div>' +
+      '<div class="hint">💡 之前已叫過貨的舊單，可先只勾舊單歸到前一個梯次；這次還沒叫貨的就取消勾選，留到下次。</div>' + rows.join('');
+  }
   function summaryHtml(r) {
     var h = '<div class="mb-sum3"><div><small>同學應收全額</small><b>' + money(r.totals.receivable) + '</b></div><div><small>廠商應付</small><b>' + money(r.totals.vendorCost) + '</b></div>' +
       '<div class="g"><small>預估盈餘</small><b>' + money(r.totals.surplus) + '</b></div></div>';
@@ -709,6 +725,7 @@
           t.disabled = false;
           if (!r || !r.ok) { out.innerHTML = '<div class="err">' + esc((r && r.error) || '彙整失敗') + '</div>'; return; }
           lastSummary[k2] = r; out.innerHTML = summaryHtml(r);
+          var pl = card.querySelector('[data-role=pickList]'); if (pl) pl.innerHTML = pickListHtml(r);
           if (vpoBatchOk(r) && lsGet('mb_vpo') === '1') vpoLoad(k2);
         }, function () { t.disabled = false; out.innerHTML = '<div class="err">網路不穩，請再按一次</div>'; });
         return;
@@ -766,15 +783,26 @@
         }, function () { t.disabled = false; msg(bm, '網路不穩，請再按一次'); });
         return;
       }
+      case 'pickAll': {
+        var on2 = t.getAttribute('data-v') === '1';
+        Array.prototype.forEach.call(card.querySelectorAll('[data-role=pickId]'), function (c) { c.checked = on2; });
+        return;
+      }
       case 'assign': {
         var to = card.querySelector('[data-role=toBatch]').value, am = card.querySelector('[data-role=assignMsg]');
         if (!to) return msg(am, '請選擇梯次');
+        var boxes = card.querySelectorAll('[data-role=pickId]');
+        if (!boxes.length) return msg(am, '請先選「尚未歸梯次」按「產生本週彙整」，再勾選要歸入的訂單');
+        var ids = Array.prototype.filter.call(boxes, function (c) { return c.checked; }).map(function (c) { return c.value; });
+        if (!ids.length) return msg(am, '請至少勾選 1 筆訂單');
         if (!armed(t)) return;
         t.disabled = true;
-        call({ action: 'assignWeeklyBatch', booth: k2, batchCode: to }).then(function (r) {
+        call({ action: 'assignWeeklyBatch', booth: k2, batchCode: to, orderIds: ids }).then(function (r) {
           t.disabled = false;
           if (!r || !r.ok) return msg(am, (r && r.error) || '失敗');
-          msg(am, r.updatedCount ? '已把 ' + r.updatedCount + ' 筆歸入 ' + to + ' ✓' : '沒有尚未指派的訂單', true);
+          msg(am, r.updatedCount ? '已把 ' + r.updatedCount + ' 筆歸入 ' + to + ' ✓' : '勾選的訂單都已經有梯次了', true);
+          var pl2 = card.querySelector('[data-role=pickList]'); if (pl2) pl2.innerHTML = '<p class="hint">已歸入 ' + esc(to) + '。若還有其他訂單要歸，請把梯次選回「尚未歸梯次」重新產生彙整。</p>';
+          lastSummary[k2] = null;
           var bsel = card.querySelector('[data-role=batch]'); if (bsel) bsel.value = to;
         }, function () { t.disabled = false; msg(am, '網路不穩，請再按一次'); });
         return;
