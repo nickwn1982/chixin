@@ -1,0 +1,7 @@
+# macOS
+.DS_Store
+
+# GAS 後端原始碼一律放私人 repo chixin-gas，不可進公開前端 repo
+_gas_*/
+.clasp.json
+.env

@@ -80,7 +80,7 @@
     var b = '<h4>四個分頁</h4><ol>' +
       '<li><b>誰找我訂</b>：親友用你的連結下的單。收到錢按「已收錢」、交了貨按「已交貨」（按兩下確認）。兩個都完成會收進「已完成」。</li>' +
       '<li><b>我要分享</b>：一鍵複製連結、LINE 推薦話術，或秀出 QR Code 讓親友現場掃。</li>' +
-      '<li><b>我要交錢</b>：系統依各攤規則算好要交多少、交給誰。第二攤週三領貨交全額；第一、三攤取貨繳成本、利潤交財務。</li>' +
+      '<li><b>我要交錢</b>：系統依各攤規則算好要交多少、交給誰。「全額」攤位：週三領貨把全額交給收款同工；「利潤」攤位：取貨繳成本、利潤交財務。</li>' +
       '<li><b>同工專區</b>：只有組長／財務／收款同工看得到。</li></ol>';
     if (gv.deadline) b += '<h4>重要日期</h4><ul><li>預購截止：' + esc(gv.deadline) + '</li>' + (gv.settleDeadline ? '<li>利潤繳交期限：' + esc(gv.settleDeadline) + '</li>' : '') + '</ul>';
     var keys = Object.keys(st);
@@ -372,10 +372,12 @@
     moveTools(pane);
     Array.prototype.forEach.call(pane.querySelectorAll('[data-autoload]'), function (el) { load(el.getAttribute('data-autoload'), el); });
   }
+  function namesOf(arr, fallback) { arr = (arr || []).filter(Boolean); return arr.length ? arr.join('、') : fallback; }
   function weeklyCheatSheetCard(k) {
+    var fin = ((info() || {}).booths || {})[k] || {};
     return '<div class="mb-card mb-cheatsheet"><h3>📌 每週 3 行小抄｜' + STALL_SHORT[k] + '</h3><ol>' +
       '<li><b>週日／週一</b>：結單對量叫貨（產出彙整 → 傳群組公告 → 複製廠商叫貨單 → 歸入梯次）</li>' +
-      '<li><b>週三</b>：交給 玉華、陳麗如 發貨核對（收全額、付廠商、匯盈餘）</li>' +
+      '<li><b>週三</b>：交給 ' + esc(namesOf(collectorsOf(k), '收款同工')) + ' 發貨核對（收全額、付廠商、匯盈餘到 ' + esc(fin.finance || '本攤財務') + ' 公用帳戶）</li>' +
       '<li><b>最終截止</b>：12/13（日）結單、12/16（三）最終財務結帳</li>' +
       '</ol><p class="mb-singletrack">💡 <b>單軌操作不重複</b>：平日點名、收款、付廠商、歸梯次全在這個網頁按按鈕，系統會自動同步寫入試算表；試算表平常只用來查總帳或取消訂單，不用再手動改一次。</p></div>';
   }
@@ -411,7 +413,7 @@
       bankBox += '<div class="mb-form">' +
         '<label>銀行代碼與名稱</label><input type="text" maxlength="30" data-role="bkBank" value="' + esc(b ? b.bank : '') + '" placeholder="例：822 中國信託">' +
         '<label>帳號（6～16 位數字）</label><input type="tel" inputmode="numeric" maxlength="20" data-role="bkAcct" value="' + esc(b ? b.account : '') + '" placeholder="例：123456789012">' +
-        '<label>戶名</label><input type="text" maxlength="20" data-role="bkHolder" value="' + esc(b ? b.holder : fin) + '" placeholder="例：林筱雯">' +
+        '<label>戶名</label><input type="text" maxlength="20" data-role="bkHolder" value="' + esc(b ? b.holder : fin) + '" placeholder="例：' + esc(fin || '戶名') + '">' +
         '<div class="mb-actions"><button type="button" class="mb-big" data-mb="saveMyBank" data-stall="' + k + '">💾 儲存公用收款帳號</button></div>' +
         '<div class="mb-msg" data-role="bankMsg"></div></div>';
     } else if (b) {
@@ -421,7 +423,7 @@
       bankBox += '<div class="hint">尚未設定公用帳號，請由 ' + esc(fin || '本攤財務') + ' 登入此頁填寫。</div>';
     }
     bankBox += '</div>';
-    return '<div class="mb-card"><h3>🏦 盈餘入帳確認｜' + STALL_SHORT[k] + '</h3><div class="hint">林筱雯／玉華匯入公用帳戶後會出現在這裡，核對存摺末五碼後按「確認入帳」。</div>' +
+    return '<div class="mb-card"><h3>🏦 盈餘入帳確認｜' + STALL_SHORT[k] + '</h3><div class="hint">' + esc(namesOf(((mb && mb.booths && mb.booths[k]) || {}).collectors, '收款同工')) + ' 匯入 ' + esc(fin || '本攤財務') + ' 公用帳戶後會出現在這裡，核對存摺末五碼後按「確認入帳」。</div>' +
       bankBox + '<div data-autoload="surplus:' + k + '"><p class="hint">讀取中…</p></div></div>';
   }
   function wedCard(k) {
@@ -430,9 +432,10 @@
       '<div data-autoload="roster:' + k + '" data-role="roster"><p class="hint">讀取中…</p></div></div>';
   }
   function vendorPayCard(k) {
-    var cw = (((info() || {}).booths || {})[k] || {}).costWindows || [];
+    var cw = (((info() || {}).booths || {})[k] || {}).costWindows || [], me = H.S.data.name, pick = '';
+    cw.forEach(function (w) { if (!pick && w.who === me) pick = w.vendor; });   // 防呆：登入者是某廠商的成本窗口 → 預設選中該廠商（仍可切換）
     return '<div class="mb-card"><h3>🧾 登記付廠商貨款｜' + STALL_SHORT[k] + '</h3><div class="mb-form" data-role="vpay" data-stall="' + k + '">' +
-      '<label>廠商</label><select data-role="vendor" data-stall="' + k + '">' + cw.map(function (w) { return '<option>' + esc(w.vendor) + '</option>'; }).join('') + '</select>' +
+      '<label>廠商</label><select data-role="vendor" data-stall="' + k + '">' + cw.map(function (w) { return '<option' + (w.vendor === pick ? ' selected' : '') + '>' + esc(w.vendor) + '</option>'; }).join('') + '</select>' +
       '<div data-autoload="vpaySummary:' + k + '" data-role="vpaySummary"><p class="hint">正在計算各廠商尚欠成本…</p></div>' +
       '<label>實付金額（進貨成本）</label><input type="number" inputmode="numeric" min="1" step="1" data-role="amount" placeholder="例：600（請填進貨成本，非售價）">' +
       '<label class="mb-chk"><input type="checkbox" data-role="invoice" checked><span>已取得三聯發票／收據<br><small class="hint">抬頭：社團法人中華榮耀之光關懷協會｜統編：85185247</small></span></label>' +
@@ -642,7 +645,7 @@
           if (!r || !r.ok) return msg(bm, (r && r.error) || '儲存失敗');
           var mb2 = info(); if (mb2 && mb2.banks && r.bank) mb2.banks[H.S.data.name] = r.bank;
           var w = bf.querySelector('.mb-bank-warn'); if (w && !/測試/.test(holder) && acct !== '99990000123456') w.remove();
-          msg(bm, '已儲存公用收款帳號 ✓（林筱雯／玉華重新整理即可看到新帳號）', true);
+          msg(bm, '已儲存公用收款帳號 ✓（' + namesOf(collectorsOf(t.getAttribute('data-stall')), '收款同工') + ' 重新整理即可看到新帳號）', true);
         }, function () { t.disabled = false; msg(bm, '網路不穩，請再按一次'); });
         return;
       }
