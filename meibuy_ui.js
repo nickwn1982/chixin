@@ -3,7 +3,8 @@
  * MeiBuyUI.brand()        頁首換成「小美團 MeiBuy」＋「？怎麼用」（登入前就套用）
  * MeiBuyUI.render(host)   登入後畫主畫面；host 由 my/index.html 提供（S、api、myLink、重新整理／登出…）
  * 後端：login 回傳的 meibuy（收款方式、角色、公用帳號）＋ getWeeklySummary／assignWeeklyBatch／wedRoster／wedCheckin／
- *       vendorPayment／surplusClaim／surplusList／surplusConfirm（chixin-gas api/meibuy.js）。 */
+ *       vendorPayment／surplusClaim／surplusList／surplusConfirm／meibuyBatchStatus（chixin-gas api/meibuy.js）。
+ * 2026/11/30：同工專區「梯次物流＆週三領貨公告」：一鍵標記本批已叫貨／已到貨（按兩下確認）、複製 LINE 領貨公告（不含成本）。 */
 (function (global) {
   'use strict';
   var STALL_SHORT = { s1: '一攤', s2: '二攤', s3: '三攤' };
@@ -122,15 +123,15 @@
     var staff = !!(r.isStaff || d.isBooth || d.isVendor || (r.financeOf || []).length || (r.editorOf || []).length || (Array.isArray(d.authorizedSheets) && d.authorizedSheets.length));
     return { r: r, staff: staff };
   }
-  function shortItems(content) {
+  function shortItems(content, full) {   // full：領貨公告保留完整品名與口味，不截斷
     return String(content || '').replace(/【[^】]*】/g, '').split(/、|，|,/).map(function (p) {
       var m = p.match(/^(.*?)[×xX＊*]\s*(\d+)\s*$/);
       var raw = (m ? m[1] : p).trim(), q = m ? m[2] : '';
       var di = raw.indexOf('-');
       var name = (di >= 0 ? raw.slice(0, di) : raw).trim();
-      var spec = (di >= 0 ? raw.slice(di + 1) : '').replace(/（包裝貼[^）]*）/g, '').replace(/[|｜].*$/, '').trim();
-      if (name.length > 12) name = name.slice(0, 11) + '…';
-      if (spec.length > 10) spec = spec.slice(0, 9) + '…';
+      var spec = (di >= 0 ? raw.slice(di + 1) : '').replace(/（包裝貼[^）]*）/g, '').replace(/\s*[|｜]\s*(.*)$/, full ? ' $1' : '').trim();
+      if (!full && name.length > 12) name = name.slice(0, 11) + '…';
+      if (!full && spec.length > 10) spec = spec.slice(0, 9) + '…';
       return name + (spec ? '(' + spec + ')' : '') + (q ? '×' + q : '');
     }).filter(String).join('、');
   }
@@ -362,8 +363,11 @@
       var full = Object.keys(mb.booths).filter(function (k) { return mb.booths[k].mode === '全額'; });
       full.forEach(function (k) {
         var isFin = (r.financeOf || []).indexOf(k) >= 0, isCol = (r.collectorOf || []).indexOf(k) >= 0;
+        var canPush = (r.editorOf || []).indexOf(k) >= 0 || (r.liaisonOf || []).indexOf(k) >= 0;
         if (isFin || isCol || r.isAdmin) h += weeklyCheatSheetCard(k);
-        if (isFin || r.isAdmin) h += mondayCard(k) + surplusAdminCard(k, mb);
+        if (isFin || r.isAdmin) h += mondayCard(k);
+        if (canPush || isFin || isCol || r.isAdmin) h += batchOpsCard(k, r, canPush || r.isAdmin);
+        if (isFin || r.isAdmin) h += surplusAdminCard(k, mb);
         if (isCol || r.isAdmin) h += wedCard(k) + vendorPayCard(k) + surplusSendCard(k, mb);
       });
     }
@@ -402,6 +406,50 @@
         '<div class="hint">確認已向廠商叫貨後，請按這裡把「尚未指派」的訂單歸入本週梯次，<b>避免下週重複叫貨</b>。</div>' +
         '<div class="mb-form"><label>把「尚未指派」的訂單全部歸入</label><select data-role="toBatch">' + batchOptions(k, '', []) + '</select></div>' +
         '<div class="mb-actions"><button type="button" class="mb-big" data-mb="assign" data-stall="' + k + '">歸入這個梯次（按兩下確認）</button></div><div class="mb-msg" data-role="assignMsg"></div></div></div>';
+  }
+  /* 梯次物流推進＋週三領貨公告 */
+  function defaultBatch(k) {
+    var bs = ((H.S.data.batches || {})[k]) || [], today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10), best = null;
+    bs.forEach(function (b) { var d = ymd(b.shipDate); if (d && d >= today && (!best || d < ymd(best.shipDate))) best = b; });
+    return (best || bs[0] || {}).code || '';
+  }
+  function batchOpsCard(k, r, canPush) {
+    var cw = (((info() || {}).booths || {})[k] || {}).costWindows || [], me = H.S.data.name, isEd = (r.editorOf || []).indexOf(k) >= 0 || r.isAdmin;
+    var vendors = [], mine = '';
+    cw.forEach(function (w) { if (vendors.indexOf(w.vendor) < 0) vendors.push(w.vendor); if (!mine && w.who === me) mine = w.vendor; });
+    var vOpts = (isEd ? [['ALL', '全部廠商']] : []).concat(vendors.filter(function (v) { return isEd || cw.some(function (w) { return w.vendor === v && w.who === me; }); }).map(function (v) { return [v, v]; }));
+    var pick = isEd ? 'ALL' : mine;
+    return '<div class="mb-card" data-role="bops" data-stall="' + k + '"><h3>🚚 梯次物流＆週三領貨公告｜' + STALL_SHORT[k] + '</h3>' +
+      '<div class="hint">向廠商下單後按「已叫貨」，貨到後按「已到貨」（都要按兩下確認）；已交貨的訂單不會被改回。買家在查詢頁會看到最新進度。</div>' +
+      '<div class="mb-form"><label>梯次</label><select data-role="obatch">' + batchOptions(k, defaultBatch(k), []) + '</select>' +
+      (canPush ? '<label>廠商</label><select data-role="ovendor">' + vOpts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === pick ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>' : '') +
+      '<label class="mb-chk"><input type="checkbox" data-role="onlyArrived" checked><span>領貨公告只列「已到貨」的訂單<br><small class="hint">取消勾選＝列出本梯次所有未交貨訂單</small></span></label></div>' +
+      (canPush ? '<div class="mb-actions"><button type="button" class="mb-big" data-mb="bstatus" data-to="已叫貨" data-stall="' + k + '">📋 標記本批已叫貨</button>' +
+        '<button type="button" class="mb-big" data-mb="bstatus" data-to="已到貨" data-stall="' + k + '">📦 標記本批已到貨</button></div><div class="mb-msg" data-role="bmsg"></div>' : '') +
+      '<div class="mb-actions"><button type="button" class="mb-big pri" data-mb="pickupNotice" data-stall="' + k + '">📣 複製週三領貨公告</button></div>' +
+      '<div class="mb-linkbox" data-role="noticeOut" hidden></div></div>';
+  }
+  /** 週三領貨公告（LINE 純文字）：依介紹同學分組，只放品項（保留口味）、數量與應帶全額，不含成本／盈餘 */
+  function pickupNoticeText(o) {
+    var L = [], tot = 0, n = 0, people = 0;
+    L.push('【小美團｜' + (o.stallTitle || '') + '】' + (o.batchLabel || '') + '｜週三領貨提醒' + (o.shipDate ? '（' + o.shipDate + '）' : ''));
+    if (o.collectors && o.collectors.length) L.push('領貨／收款窗口：' + o.collectors.join('、'));
+    (o.sellers || []).forEach(function (s) {
+      var list = (s.orders || []).filter(function (x) { return !x.delivered && (!o.onlyArrived || x.logistics === '已到貨'); });
+      if (!list.length) return;
+      var sum = 0; list.forEach(function (x) { sum += Number(x.amount) || 0; });
+      var bring = s.remainAll == null ? sum : Math.min(sum, Math.max(0, s.remainAll));
+      people++; n += list.length; tot += bring;
+      L.push('');
+      L.push('👤 ' + s.seller + '（' + list.length + ' 筆）');
+      list.forEach(function (x) { L.push('・' + shortItems(x.content, true)); });
+      L.push(bring > 0 ? '💰 應帶全額 ' + money(bring) : '✓ 已繳清，直接領貨');
+    });
+    if (!people) return '';
+    L.push('');
+    L.push('共 ' + people + ' 位同學、' + n + ' 筆，應收全額合計 ' + money(tot));
+    L.push('請準時領貨並備妥全額，交給收款窗口；品項或金額有誤請在群組回覆 🙏');
+    return L.join('\n');
   }
   function surplusAdminCard(k, mb) {
     var fin = ((mb && mb.booths && mb.booths[k]) || {}).finance || '', b = (mb && mb.banks && mb.banks[fin]) || null;
@@ -662,6 +710,39 @@
         }, function () { t.disabled = false; msg(am, '網路不穩，請再按一次'); });
         return;
       }
+      case 'bstatus': {
+        var bm2 = card.querySelector('[data-role=bmsg]'), ob = card.querySelector('[data-role=obatch]').value, ov = card.querySelector('[data-role=ovendor]');
+        var target = t.getAttribute('data-to'), vend = ov ? ov.value : 'ALL';
+        if (!ob) return msg(bm2, '請先選擇梯次');
+        if (!vend) return msg(bm2, '請選擇廠商');
+        if (!armed(t)) return;
+        t.disabled = true;
+        call({ action: 'meibuyBatchStatus', booth: k2, batchCode: ob, vendor: vend, targetStatus: target }).then(function (r) {
+          t.disabled = false;
+          if (!r || !r.ok) return msg(bm2, (r && r.error) || '更新失敗');
+          msg(bm2, r.updatedCount || r.updatedLines ? ob + (vend === 'ALL' ? '' : '｜' + vend) + '：' + r.updatedCount + ' 筆訂單標記為「' + target + '」✓' + (r.updatedLines && !r.updatedCount ? '（品項已更新，混單等其他廠商到齊才整單推進）' : '')
+            : '沒有需要更新的訂單（可能已是「' + target + '」或之後的狀態）', true);
+          toast('已寫入試算表 ✓');
+        }, function () { t.disabled = false; msg(bm2, '網路不穩，請再按一次'); });
+        return;
+      }
+      case 'pickupNotice': {
+        var nb = card.querySelector('[data-role=obatch]').value, out2 = card.querySelector('[data-role=noticeOut]');
+        if (!nb) { toast('請先選擇梯次', true); return; }
+        var only = card.querySelector('[data-role=onlyArrived]').checked;
+        t.disabled = true;
+        call({ action: 'wedRoster', booth: k2, batch: nb, fresh: true }).then(function (r) {
+          t.disabled = false;
+          if (!r || !r.ok) { toast((r && r.error) || '讀取失敗', true); return; }
+          var b = (((H.S.data.batches || {})[k2]) || []).filter(function (x) { return x.code === nb; })[0], sd = b ? ymd(b.shipDate) : '';
+          var text = pickupNoticeText({ stallTitle: STALL_TITLE[k2], batchLabel: r.batchLabel || nb, shipDate: sd ? sd.slice(5).replace('-', '/') + ' 週' + weekday(sd) : '',
+            collectors: collectorsOf(k2), sellers: r.sellers, onlyArrived: only });
+          if (!text) { out2.hidden = true; toast(only ? '這個梯次還沒有「已到貨」的訂單；可先按「標記本批已到貨」或取消勾選' : '這個梯次沒有未交貨的訂單', true); return; }
+          out2.textContent = text; out2.hidden = false;
+          copy(text, t, '公告已複製 ✓ 貼到 LINE 吧');
+        }, function () { t.disabled = false; toast('網路不穩，請再按一次', true); });
+        return;
+      }
       case 'deliver': case 'payfull': {
         if (!armed(t)) return;
         var seller = t.getAttribute('data-seller'), sel = root.querySelector('[data-role=wbatch][data-stall=' + k2 + ']');
@@ -720,5 +801,5 @@
     }
   }
 
-  global.MeiBuyUI = { brand: brand, render: render, openHelp: openHelp, _shortItems: shortItems };
+  global.MeiBuyUI = { brand: brand, render: render, openHelp: openHelp, _shortItems: shortItems, _pickupNoticeText: pickupNoticeText };
 })(window);
