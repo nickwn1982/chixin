@@ -29,6 +29,8 @@
   .ord .meta { color:var(--mute); font-size:14px; }
   .tag { display:inline-block; font-size:14px; padding:2px 10px; border-radius:999px; margin:6px 6px 0 0; background:#efe7d8; }
   .tag.ok { background:#e3f1e8; color:var(--green); } .tag.no { background:#fde6e1; color:var(--red-d); }
+  .tag.go { background:#fdf0d5; color:#7a5310; } .tag.ar { background:#dcebf7; color:#1d4f7a; }
+  .prog { margin-top:8px; padding:8px 10px; border-radius:10px; background:#f6f1e6; font-size:15px; }
 </style>
 </head>
 <body>
@@ -52,6 +54,19 @@
   var $ = function (id) { return document.getElementById(id); };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function money(n) { return '$' + String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  // 2026/11/30：物流進度標籤＋白話提示（後端 buyerLookup 帶 logistics／batchName）
+  var LOGI = {
+    '待備貨': ['', '已收單，等待彙整叫貨'],
+    '已叫貨': ['go', '已向廠商下單備貨中'],
+    '已到貨': ['ar', '商品已到貨，近期將由介紹同學轉交'],
+    '部分交貨': ['ar', '部分商品已交貨，其餘將由介紹同學轉交'],
+    '已交貨': ['ok', '已完成交貨']
+  };
+  function prog(o) {
+    var st = o.delivered ? '已交貨' : (o.logistics || '待備貨'), m = LOGI[st] || ['', '處理中，有問題請聯絡介紹同學'];
+    return '<span class="tag ' + m[0] + '">' + esc(st) + '</span>' +
+      '<div class="prog">📦 ' + esc(m[1]) + (o.batchName && !o.delivered ? '<br><span class="hint">出貨梯次：' + esc(o.batchName) + '</span>' : '') + '</div>';
+  }
   function msg(t) { $('msg').hidden = !t; $('msg').textContent = t || ''; }
   function go() {
     var phone = $('ph').value.trim(), buyer = $('nm').value.trim();
@@ -69,7 +84,7 @@
           return '<div class="ord' + (o.cancelled ? ' x' : '') + '"><div class="top"><span>' + esc(o.booth + '｜' + o.stallName) + '</span><span>' + money(o.amount) + '</span></div>' +
             '<div class="meta">' + esc(o.id) + '・' + esc(o.time) + '・介紹同學 ' + esc(o.seller) + '</div>' +
             '<div>' + esc(o.content) + '</div><div class="hint">取貨：' + esc(o.pickup) + '</div>' +
-            (o.cancelled ? '<span class="tag no">已取消</span>' : '<span class="tag ' + (o.paid ? 'ok">已付款' : 'no">尚未付款') + '</span><span class="tag ' + (o.delivered ? 'ok">已交貨' : '">' + esc(o.logistics || '待交貨')) + '</span>') + '</div>';
+            (o.cancelled ? '<span class="tag no">已取消</span>' : '<span class="tag ' + (o.paid ? 'ok">已付款' : 'no">尚未付款') + '</span>' + prog(o)) + '</div>';
         }).join('');
       }, function () { $('go').disabled = false; $('go').textContent = '查詢'; msg('網路不穩，請再按一次'); });
   }
