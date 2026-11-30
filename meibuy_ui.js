@@ -4,6 +4,7 @@
  * MeiBuyUI.render(host)   登入後畫主畫面；host 由 my/index.html 提供（S、api、myLink、重新整理／登出…）
  * 後端：login 回傳的 meibuy（收款方式、角色、公用帳號）＋ getWeeklySummary／assignWeeklyBatch／wedRoster／wedCheckin／
  *       vendorPayment／surplusClaim／surplusList／surplusConfirm／meibuyBatchStatus（chixin-gas api/meibuy.js）。
+ * 2026/11/30 TASK-04：週一彙整「複製叫貨單」可勾選附上外部廠商免登入確認連結 /v/?k=<token>，並顯示廠商回報狀態與「代按」保底。
  * 2026/11/30：同工專區「梯次物流＆週三領貨公告」：一鍵標記本批已叫貨／已到貨（按兩下確認）、複製 LINE 領貨公告（不含成本）。 */
 (function (global) {
   'use strict';
@@ -585,19 +586,61 @@
     L.push('（請開立三聯式／電子發票，或加蓋店章＋負責人章之收據，謝謝！）');
     return L.join('\n');
   }
+  /* 2026/11/30 TASK-04：外部廠商免登入確認連結 /v/?k=<token>（後端 vendor_po_create／vendor_po_update） */
+  function vpoBatchOk(r) { return r && r.batch && r.batch !== 'ALL' && r.batch !== '未指派'; }
+  function vpoVendorOk(v) { return v && v.vendor && v.vendor.charAt(0) !== '（'; }
+  function vpoOptHtml(r) {
+    if (!vpoBatchOk(r)) return '<div class="hint mb-vpo-tip">💡 想讓廠商點連結回報「接單／出貨」？先完成 <b>Step 3 歸入梯次</b>，再切到該梯次重新產生彙整，叫貨單就能附上免登入確認連結。</div>';
+    return '<label class="mb-vpo-opt"><input type="checkbox" data-role="vpoOn" data-stall="' + r.stall + '"' + (lsGet('mb_vpo') === '1' ? ' checked' : '') + '> ' +
+      '叫貨單最下方附上「免登入確認連結」（廠商點一下回報接單／出貨）</label>';
+  }
+  function vpoBoxHtml(k, idx, po) {
+    if (!po) return '<span class="hint">確認連結產生中…</span>';
+    if (!po.ok) return '<span class="warn">⚠ ' + esc(po.error || '無法產生確認連結') + '（叫貨單仍可複製，只是不附連結）</span>';
+    var tag = po.status === '已出貨' ? '🚚 廠商已出貨' : po.status === '已接單' ? '✅ 廠商已接單' : '⏳ 待廠商確認';
+    var d = [po.eta ? '預計到貨 ' + po.eta : '', po.note || '', po.updated && po.source ? po.updated + '（' + po.source + '）' : ''].filter(String).join('｜');
+    var btn = function (to, label) { return '<button type="button" class="mb-copy-sm" data-mb="vpoProxy" data-to="' + to + '" data-stall="' + k + '" data-vidx="' + idx + '">' + label + '</button>'; };
+    return '<div><b>' + tag + '</b>' + (d ? '<small> ' + esc(d) + '</small>' : '') + '</div><div class="mb-vpo-btns">' +
+      '<button type="button" class="mb-copy-sm" data-mb="vpoCopy" data-stall="' + k + '" data-vidx="' + idx + '">🔗 只複製連結</button>' +
+      (po.status === '待確認' ? btn('已接單', '代按已接單') : '') + (po.status !== '已出貨' ? btn('已出貨', '代按已出貨') : '') + '</div>';
+  }
+  function vpoPaint(k) {
+    var sum = lastSummary[k]; if (!sum || !root) return;
+    var on = root.querySelector('[data-role=vpoOn][data-stall=' + k + ']'), checked = !!(on && on.checked);
+    Array.prototype.forEach.call(root.querySelectorAll('[data-role=vpo][data-stall=' + k + ']'), function (el) {
+      var v = sum.vendors[Number(el.getAttribute('data-vidx'))];
+      el.hidden = !checked || !vpoVendorOk(v);
+      if (!el.hidden) el.innerHTML = vpoBoxHtml(k, Number(el.getAttribute('data-vidx')), v._po);
+    });
+  }
+  function vpoLoad(k) {
+    var sum = lastSummary[k]; if (!vpoBatchOk(sum)) return;
+    vpoPaint(k);
+    sum.vendors.forEach(function (v) {
+      if (!vpoVendorOk(v) || (v._po && v._po.ok)) return;
+      v._po = null;
+      call({ action: 'vendor_po_create', booth: k, batchCode: sum.batch, vendor: v.vendor }).then(function (r) {
+        v._po = r && r.ok ? r : { ok: false, error: (r && r.error) || '產生失敗' }; if (lastSummary[k] === sum) vpoPaint(k);
+      }, function () { v._po = { ok: false, error: '網路不穩，請取消勾選再勾一次' }; if (lastSummary[k] === sum) vpoPaint(k); });
+    });
+  }
+  function vpoText(text, v) {
+    return text + '\n\n🔗 麻煩點連結按一下確認接單，免登入：\n' + v._po.url + '\n（出貨後也請在同一頁按「已出貨」，謝謝！）';
+  }
   function summaryHtml(r) {
     var h = '<div class="mb-sum3"><div><small>同學應收全額</small><b>' + money(r.totals.receivable) + '</b></div><div><small>廠商應付</small><b>' + money(r.totals.vendorCost) + '</b></div>' +
       '<div class="g"><small>預估盈餘</small><b>' + money(r.totals.surplus) + '</b></div></div>';
     if (!r.totals.orders) return h + '<p class="hint">' + esc(r.batchLabel) + '沒有訂單。</p>';
     h += '<h4 style="margin:14px 0 4px">① 各廠商訂貨量與應付帳款（Step 2｜複製叫貨單）</h4>' +
-      '<div class="hint">叫貨單只含品項數量、進貨成本與協會統編，不含同學名單與售價；請留意廠商備貨交期（二攤約需 7 個工作天）。</div>';
+      '<div class="hint">叫貨單只含品項數量、進貨成本與協會統編，不含同學名單與售價；請留意廠商備貨交期（二攤約需 7 個工作天）。</div>' + vpoOptHtml(r);
     r.vendors.forEach(function (v, idx) {
       var meta = [v.owner ? '窗口：' + v.owner : '', v.note || ''].filter(String).join('｜');
       h += '<div class="mb-vhead"><div><b>' + esc(v.vendor) + '</b>' + (meta ? '<small>' + esc(meta) + '</small>' : '') + '</div>' +
         '<button type="button" class="mb-copy-sm" data-mb="copyVendorOrder" data-stall="' + r.stall + '" data-vidx="' + idx + '">📋 複製叫貨單</button></div>' +
         '<table class="mb-tbl"><thead><tr><th>品項</th><th>數量</th><th>成本</th></tr></thead><tbody>' +
         v.items.map(function (it) { return '<tr><td>' + esc(it.name) + (it.spec ? '<small>' + esc(it.spec) + '</small>' : '') + '</td><td>' + it.qty + '</td><td>' + (it.unitCost == null ? '未設定' : money(it.cost)) + '</td></tr>'; }).join('') +
-        '</tbody><tfoot><tr><td>小計</td><td>' + v.qty + '</td><td>' + money(v.cost) + '</td></tr></tfoot></table>';
+        '</tbody><tfoot><tr><td>小計</td><td>' + v.qty + '</td><td>' + money(v.cost) + '</td></tr></tfoot></table>' +
+        '<div class="mb-vpo" data-role="vpo" data-stall="' + r.stall + '" data-vidx="' + idx + '" hidden></div>';
     });
     if (r.totals.uncostedQty) h += '<p class="warn">⚠ 有 ' + r.totals.uncostedQty + ' 件商品沒設定成本（商品對照），應付與盈餘會偏高。</p>';
     if (r.totals.noDetailOrders) h += '<p class="warn">⚠ 有 ' + r.totals.noDetailOrders + ' 筆訂單找不到明細，未計入廠商應付。</p>';
@@ -634,6 +677,7 @@
   function onChange(e) {
     var t = e.target;
     if (t.matches && t.matches('[data-role=wbatch]')) { var el = t.closest('.mb-card').querySelector('[data-role=roster]'); if (el) load('roster:' + t.getAttribute('data-stall'), el); }
+    if (t.matches && t.matches('[data-role=vpoOn]')) { var vk = t.getAttribute('data-stall'); lsSet('mb_vpo', t.checked ? '1' : '0'); if (t.checked) vpoLoad(vk); else vpoPaint(vk); }
     if (t.matches && t.matches('[data-role=vendor]')) { var el2 = t.closest('.mb-card').querySelector('[data-role=vpaySummary]'); if (el2) renderVpayHint(t.getAttribute('data-stall'), el2); }
   }
 
@@ -665,13 +709,38 @@
           t.disabled = false;
           if (!r || !r.ok) { out.innerHTML = '<div class="err">' + esc((r && r.error) || '彙整失敗') + '</div>'; return; }
           lastSummary[k2] = r; out.innerHTML = summaryHtml(r);
+          if (vpoBatchOk(r) && lsGet('mb_vpo') === '1') vpoLoad(k2);
         }, function () { t.disabled = false; out.innerHTML = '<div class="err">網路不穩，請再按一次</div>'; });
         return;
       }
       case 'copyLine': if (lastSummary[k2]) copy(lastSummary[k2].lineText, t, '公告已複製 ✓'); return;
       case 'copyVendorOrder': {
         var sum = lastSummary[k2], idx = Number(t.getAttribute('data-vidx')), v = sum && sum.vendors && sum.vendors[idx];
-        if (v) copy(v.orderText || vendorOrderFallback(sum, v), t, '叫貨單已複製 ✓');
+        if (!v) return;
+        var base = v.orderText || vendorOrderFallback(sum, v), on = card.querySelector('[data-role=vpoOn]');
+        if (on && on.checked && vpoVendorOk(v)) {
+          if (!v._po) { toast('確認連結產生中，請稍候再按一次', true); return; }
+          if (v._po.ok) { copy(vpoText(base, v), t, '叫貨單＋確認連結已複製 ✓'); return; }
+          toast('這家廠商沒有確認連結，先複製不含連結的叫貨單', true);
+        }
+        copy(base, t, '叫貨單已複製 ✓');
+        return;
+      }
+      case 'vpoCopy': {
+        var sv = lastSummary[k2], vv = sv && sv.vendors[Number(t.getAttribute('data-vidx'))];
+        if (vv && vv._po && vv._po.ok) copy(vv._po.url, t, '連結已複製 ✓');
+        return;
+      }
+      case 'vpoProxy': {
+        var sp = lastSummary[k2], vp = sp && sp.vendors[Number(t.getAttribute('data-vidx'))], to2 = t.getAttribute('data-to');
+        if (!vp || !vp._po || !vp._po.ok) return;
+        if (!armed(t)) return;
+        t.disabled = true;
+        call({ action: 'vendor_po_update', k: vp._po.token, status: to2 }).then(function (r) {
+          if (!r || !r.ok) { t.disabled = false; toast((r && r.error) || '代按失敗', true); return; }
+          Object.assign(vp._po, r.po); vpoPaint(k2);
+          toast(vp.vendor + '：已代按「' + to2 + '」✓' + (r.advance && r.advance.updatedCount ? '（' + r.advance.updatedCount + ' 筆訂單→已叫貨）' : ''));
+        }, function () { t.disabled = false; toast('網路不穩，請再按一次', true); });
         return;
       }
       case 'print': if (lastSummary[k2]) printSheet(lastSummary[k2]); return;
