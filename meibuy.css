@@ -154,3 +154,11 @@ body.meibuy #chixinTestFrame { border-color: #ef6c00 !important; }
   #mbPrint th, #mbPrint td { border: 1px solid #555; padding: 4pt 6pt; text-align: left; }
   #mbPrint h1 { font-size: 16pt; margin: 0 0 4pt; } #mbPrint h2 { font-size: 13pt; margin: 10pt 0 2pt; }
 }
+
+/* 2026/11/30 TASK-04：外部廠商免登入確認連結 */
+.mb-vpo-opt { display: flex; gap: 8px; align-items: flex-start; margin: 8px 0 2px; padding: 8px 10px; border: 1.5px dashed var(--green); border-radius: 10px; font-size: 14.5px; font-weight: 700; color: #17472f; background: #f3f9f5; }
+.mb-vpo-opt input { width: 20px; height: 20px; flex: none; margin-top: 1px; }
+.mb-vpo-tip { margin-top: 6px; }
+.mb-vpo { margin: 4px 0 10px; padding: 8px 10px; border-radius: 10px; background: #f3f9f5; font-size: 14px; }
+.mb-vpo small { color: var(--mute); }
+.mb-vpo-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
