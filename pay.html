@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TWQR 快速收款看板（台新 Richart / 小查罐專用）</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- QRCode Generator (輕量、零依賴、支援高解析度 Canvas 繪製) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+  <!-- Google Fonts: Inter & Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .font-mono-num {
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.04em;
+    }
+    /* 隱藏數字輸入框預設上下箭頭 */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+    /* Toast 動畫 */
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translate(-50%, 12px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+    .toast-enter {
+      animation: fadeInUp 0.2s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex flex-col selection:bg-red-100 selection:text-red-900">
+
+  <!-- 頂部工具列（純展示模式時隱藏） -->
+  <header id="topBar" class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <!-- 品牌與標題 -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-red-600 text-white flex items-center justify-center font-black text-sm shadow-sm">
+          TWQR
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">
+            快速收款看板
+          </h1>
+          <p class="text-xs text-slate-500 font-medium">台新 Richart / 小查罐專用</p>
+        </div>
+      </div>
+
+      <!-- 操作按鈕群組 -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="openSettingsModal()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 text-xs sm:text-sm font-bold transition flex items-center gap-1.5">
+          <span>⚙️</span><span>設定帳號</span>
+        </button>
+        <button onclick="downloadPoster('landscape')" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 active:scale-95 text-white text-xs sm:text-sm font-bold transition flex items-center gap-1.5 shadow-sm">
+          <span>🖼️</span><span class="hidden sm:inline">下載橫式海報</span><span class="sm:hidden">橫式圖</span>
+        </button>
+        <button onclick="downloadPoster('line')" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs sm:text-sm font-bold transition flex items-center gap-1.5 shadow-sm">
+          <span>📱</span><span class="hidden sm:inline">下載 LINE 圖卡</span><span class="sm:hidden">LINE圖</span>
+        </button>
+        <button onclick="toggleDisplayMode()" id="displayModeBtn" class="px-3 py-2 rounded-xl bg-red-600 hover:bg-red-700 active:scale-95 text-white text-xs sm:text-sm font-bold transition flex items-center gap-1.5 shadow-sm">
+          <span>🔒</span><span>純展示模式</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 純展示模式懸浮退出按鈕 -->
+  <div id="exitKioskBar" class="hidden fixed top-3 right-3 z-40 flex items-center gap-2">
+    <button onclick="toggleFullscreen()" class="px-3.5 py-2 rounded-full bg-slate-900/80 hover:bg-slate-900 text-white text-xs font-bold backdrop-blur shadow-lg transition">
+      ⛶ 全螢幕
+    </button>
+    <button onclick="toggleDisplayMode()" class="px-3.5 py-2 rounded-full bg-red-600/90 hover:bg-red-700 text-white text-xs font-bold backdrop-blur shadow-lg transition">
+      🔓 退出純展示
+    </button>
+  </div>
+
+  <!-- 尚未設定帳號提示橫幅 -->
+  <div id="setupBanner" class="hidden bg-amber-50 border-b border-amber-200 px-4 py-3">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2 text-amber-900 text-sm font-bold">
+        <span>⚠️</span>
+        <span>尚未設定您的台新 Richart / 小查罐收款帳號，請先輸入帳號以產生有效 TWQR 收款碼。</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="openSettingsModal()" class="px-4 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-sm font-bold transition">
+          立即設定帳號
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 主內容區：iPad 橫式左右雙欄 / 手機上下單欄 -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-5 lg:p-6 flex items-center">
+    <div class="w-full grid grid-cols-1 md:grid-cols-12 gap-4 lg:gap-6 items-stretch">
+
+      <!-- 左欄：顧客掃碼區 (佔 6 欄) -->
+      <section class="md:col-span-6 bg-white rounded-3xl shadow-md border border-slate-200/80 p-5 sm:p-7 flex flex-col items-center justify-between text-center">
+        <!-- 看板主標題 -->
+        <div class="w-full">
+          <h2 id="displayTitle" class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+            今晚取貨轉帳專區
+          </h2>
+          <!-- 動態金額 / 通用狀態標籤 -->
+          <div class="mt-3 flex flex-wrap items-center justify-center gap-2">
+            <span id="qrModeBadge" class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-sm sm:text-base font-extrabold bg-slate-100 text-slate-700 border border-slate-200">
+              通用收款碼（請自行輸入金額）
+            </span>
+            <span id="qrMemoBadge" class="hidden inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full text-sm sm:text-base font-extrabold bg-amber-100 text-amber-900 border border-amber-200">
+              備註：
+            </span>
+          </div>
+        </div>
+
+        <!-- QR Code 畫布容器 -->
+        <div class="my-5 sm:my-6 p-4 sm:p-5 bg-white rounded-3xl border-2 border-slate-200 shadow-inner flex items-center justify-center relative">
+          <canvas id="qrCanvas" class="w-60 h-60 sm:w-72 sm:h-72 lg:w-80 lg:h-80 block"></canvas>
+          <!-- 未設定帳號遮罩 -->
+          <div id="qrPlaceholder" class="hidden absolute inset-0 bg-white/95 rounded-3xl flex flex-col items-center justify-center p-6 text-center">
+            <div class="text-4xl mb-2">📲</div>
+            <p class="text-slate-700 font-bold text-base mb-3">請先設定收款帳號</p>
+            <button onclick="openSettingsModal()" class="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-sm shadow">
+              設定 Richart / 小查罐帳號
+            </button>
+          </div>
+        </div>
+
+        <!-- 底部支援說明 -->
+        <div class="w-full">
+          <div class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-2xl bg-slate-50 border border-slate-200/80 text-slate-600 text-xs sm:text-sm font-bold">
+            <span class="text-red-600 font-black">TWQR</span>
+            <span>支援各大銀行網銀 App / 台灣 Pay / 郵局 App 掃碼轉帳</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 右欄：銀行資訊 + 現場收款控制面板 (佔 6 欄) -->
+      <section class="md:col-span-6 flex flex-col gap-4 lg:gap-5 justify-between">
+
+        <!-- 銀行帳號資訊卡 -->
+        <div class="bg-white rounded-3xl shadow-md border border-slate-200/80 p-5 sm:p-6 flex flex-col gap-4">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div>
+              <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">收款銀行代碼</span>
+              <div class="text-xl sm:text-2xl font-black text-slate-900 mt-0.5 flex items-center gap-2">
+                <span id="displayBankCode" class="px-2.5 py-0.5 rounded-lg bg-red-600 text-white font-mono-num">812</span>
+                <span id="displayBankName">台新銀行</span>
+              </div>
+            </div>
+            <button onclick="copyAccountOnly()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-800 text-xs sm:text-sm font-bold transition flex items-center gap-1.5">
+              <span>📋</span><span>複製帳號</span>
+            </button>
+          </div>
+
+          <!-- 大字體格式化帳號 -->
+          <div>
+            <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">轉帳收款帳號</span>
+            <div id="displayAccount" class="mt-1 text-2xl sm:text-3xl lg:text-4xl font-black text-slate-900 font-mono-num tracking-wide break-all">
+              尚未設定帳號
+            </div>
+          </div>
+
+          <!-- 醒目紅色防呆提醒 -->
+          <div class="rounded-2xl bg-red-50 border-2 border-red-200 p-4 text-red-800">
+            <p class="text-base sm:text-lg font-black leading-snug">
+              ⚠️ 轉帳備註請填寫【您的名字】
+            </p>
+            <p class="text-xs sm:text-sm font-bold text-red-700 mt-1">
+              轉帳完成後，請出示「交易成功畫面」給現場工作人員確認！
+            </p>
+          </div>
+        </div>
+
+        <!-- 現場工作人員快速輸入面板（純展示模式時隱藏） -->
+        <div id="operatorPanel" class="bg-white rounded-3xl shadow-md border border-slate-200/80 p-5 sm:p-6 flex flex-col gap-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm sm:text-base font-extrabold text-slate-800 flex items-center gap-1.5">
+              <span>⚡</span><span>現場快速指定金額與備註（選填）</span>
+            </h3>
+            <button onclick="resetDynamicInputs()" class="text-xs font-bold text-slate-500 hover:text-red-600 px-2 py-1 rounded-lg hover:bg-red-50 transition">
+              全部清除
+            </button>
+          </div>
+
+          <!-- 金額輸入 + 清除 -->
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+            <div class="sm:col-span-7 relative">
+              <label for="amountInput" class="block text-xs font-bold text-slate-500 mb-1">收款金額 (NT$)</label>
+              <div class="relative flex items-center">
+                <span class="absolute left-3.5 text-slate-400 font-black text-lg">$</span>
+                <input
+                  id="amountInput"
+                  type="number"
+                  inputmode="numeric"
+                  min="0"
+                  step="1"
+                  placeholder="留空由對方輸入"
+                  oninput="onDynamicInputChange()"
+                  class="w-full pl-9 pr-14 py-3 rounded-2xl border-2 border-slate-200 focus:border-emerald-500 focus:outline-none text-xl font-black text-slate-900 font-mono-num transition"
+                />
+                <button onclick="clearAmount()" class="absolute right-2 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold">
+                  歸零
+                </button>
+              </div>
+            </div>
+
+            <!-- 備註 / 訂購人姓名 -->
+            <div class="sm:col-span-5 relative">
+              <label for="memoInput" class="block text-xs font-bold text-slate-500 mb-1">備註 / 訂購人姓名</label>
+              <div class="relative flex items-center">
+                <input
+                  id="memoInput"
+                  type="text"
+                  maxlength="20"
+                  placeholder="例：益芬、霍炳祥"
+                  oninput="onDynamicInputChange()"
+                  class="w-full pl-3.5 pr-12 py-3 rounded-2xl border-2 border-slate-200 focus:border-amber-500 focus:outline-none text-base font-bold text-slate-900 transition"
+                />
+                <button onclick="clearMemo()" class="absolute right-2 px-2 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold">
+                  清除
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 快捷金額加總鈕（適合 iPad 單手點按） -->
+          <div class="flex flex-wrap gap-2">
+            <button onclick="addAmount(50)" class="flex-1 min-w-[60px] py-2.5 rounded-xl bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200 border border-transparent active:scale-95 text-slate-800 font-extrabold text-sm transition">+50</button>
+            <button onclick="addAmount(100)" class="flex-1 min-w-[60px] py-2.5 rounded-xl bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200 border border-transparent active:scale-95 text-slate-800 font-extrabold text-sm transition">+100</button>
+            <button onclick="addAmount(500)" class="flex-1 min-w-[60px] py-2.5 rounded-xl bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200 border border-transparent active:scale-95 text-slate-800 font-extrabold text-sm transition">+500</button>
+            <button onclick="addAmount(1000)" class="flex-1 min-w-[60px] py-2.5 rounded-xl bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200 border border-transparent active:scale-95 text-slate-800 font-extrabold text-sm transition">+1000</button>
+          </div>
+
+          <!-- 快捷傳 LINE 工具列 -->
+          <div class="pt-2 border-t border-slate-100 flex flex-wrap gap-2">
+            <button onclick="copyLineMessage()" class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 active:scale-95 font-bold text-sm transition flex items-center justify-center gap-1.5">
+              <span>💬</span><span>複製 LINE 轉帳訊息</span>
+            </button>
+            <button onclick="downloadPoster('line')" class="flex-1 py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 active:scale-95 font-bold text-sm transition flex items-center justify-center gap-1.5">
+              <span>⬇️</span><span>下載此筆 LINE 圖卡</span>
+            </button>
+          </div>
+        </div>
+
+      </section>
+    </div>
+  </main>
+
+  <!-- 帳號設定 Modal -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 flex flex-col gap-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-lg font-black text-slate-900">⚙️ 設定收款帳戶資訊</h3>
+        <button onclick="closeSettingsModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold flex items-center justify-center">✕</button>
+      </div>
+
+      <div class="flex flex-col gap-3.5">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">看板顯示標題</label>
+          <input id="settingTitle" type="text" placeholder="例：今晚取貨轉帳專區 / 小查罐收款" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 focus:border-red-500 focus:outline-none font-bold text-slate-900" />
+        </div>
+
+        <div class="grid grid-cols-3 gap-3">
+          <div class="col-span-1">
+            <label class="block text-xs font-bold text-slate-600 mb-1">銀行代碼</label>
+            <input id="settingBankCode" type="text" maxlength="3" placeholder="812" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 focus:border-red-500 focus:outline-none font-black font-mono-num text-slate-900" />
+          </div>
+          <div class="col-span-2">
+            <label class="block text-xs font-bold text-slate-600 mb-1">銀行名稱</label>
+            <input id="settingBankName" type="text" placeholder="台新銀行" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 focus:border-red-500 focus:outline-none font-bold text-slate-900" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Richart / 小查罐帳號（14 碼數字）</label>
+          <input id="settingAccount" type="text" inputmode="numeric" placeholder="例：28881012345678" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 focus:border-red-500 focus:outline-none font-black font-mono-num text-lg text-slate-900" />
+          <p class="text-xs text-slate-500 mt-1">※ 系統會自動去除空白與橫線，並於本機瀏覽器記住此帳號。</p>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between pt-2 gap-2">
+        <button onclick="fillSampleAccount()" class="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold transition">
+          填入範例預覽
+        </button>
+        <div class="flex gap-2">
+          <button onclick="closeSettingsModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold transition">
+            取消
+          </button>
+          <button onclick="saveSettings()" class="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-bold shadow transition">
+            儲存並更新
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast 訊息提示 -->
+  <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl bg-slate-900 text-white text-sm font-bold shadow-xl flex items-center gap-2 whitespace-nowrap">
+    <span id="toastIcon">✅</span>
+    <span id="toastMsg">已完成</span>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. 應用程式狀態與初始化
+    // ==========================================
+    const STORAGE_KEYS = {
+      title: 'twqr_kiosk_title',
+      bankCode: 'twqr_kiosk_bankCode',
+      bankName: 'twqr_kiosk_bankName',
+      account: 'twqr_kiosk_account'
+    };
+
+    const state = {
+      title: '今晚取貨轉帳專區',
+      bankCode: '812',
+      bankName: '台新銀行',
+      account: '',
+      amount: 0,
+      memo: '',
+      isDisplayMode: false
+    };
+
+    let toastTimer = null;
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadInitialState();
+      renderAll();
+      // 若尚未設定帳號，顯示頂部提醒
+      if (!state.account) {
+        document.getElementById('setupBanner').classList.remove('hidden');
+      }
+    });
+
+    /**
+     * 從 localStorage 與 URL 參數讀取設定
+     * 支援參數：?acc=288810...&bank=812&title=...&amt=3650&memo=霍炳祥
+     */
+    function loadInitialState() {
+      try {
+        const savedTitle = localStorage.getItem(STORAGE_KEYS.title);
+        const savedBankCode = localStorage.getItem(STORAGE_KEYS.bankCode);
+        const savedBankName = localStorage.getItem(STORAGE_KEYS.bankName);
+        const savedAccount = localStorage.getItem(STORAGE_KEYS.account);
+
+        if (savedTitle) state.title = savedTitle;
+        if (savedBankCode) state.bankCode = savedBankCode;
+        if (savedBankName) state.bankName = savedBankName;
+        if (savedAccount) state.account = savedAccount;
+      } catch (e) {
+        console.warn('無法讀取 localStorage:', e);
+      }
+
+      // 讀取 URL 查詢參數（方便從既有訂單系統直接帶入金額與姓名）
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('acc')) state.account = sanitizeDigits(params.get('acc'));
+      if (params.get('bank')) state.bankCode = sanitizeDigits(params.get('bank')).slice(0, 3) || '812';
+      if (params.get('title')) state.title = params.get('title').trim();
+      if (params.get('amt')) {
+        const parsedAmt = parseInt(params.get('amt'), 10);
+        if (!isNaN(parsedAmt) && parsedAmt > 0) {
+          state.amount = parsedAmt;
+          document.getElementById('amountInput').value = parsedAmt;
+        }
+      }
+      if (params.get('memo')) {
+        state.memo = params.get('memo').trim();
+        document.getElementById('memoInput').value = state.memo;
+      }
+    }
+
+    // ==========================================
+    // 2. 工具函式：帳號格式化與 TWQRP URI 組合
+    // ==========================================
+    function sanitizeDigits(str) {
+      return (str || '').replace(/\D/g, '');
+    }
+
+    /**
+     * 格式化帳號以提升現場肉眼辨識度
+     * 台新 14 碼：XXXX-XX-XXXX-XXXX
+     */
+    function formatAccountDisplay(acc) {
+      const clean = sanitizeDigits(acc);
+      if (!clean) return '尚未設定帳號';
+      if (clean.length === 14) {
+        return `${clean.slice(0, 4)}-${clean.slice(4, 6)}-${clean.slice(6, 10)}-${clean.slice(10, 14)}`;
+      }
+      return clean.replace(/(.{4})/g, '$1-').replace(/-$/, '');
+    }
+
+    /**
+     * 組合台灣財金公司標準 TWQRP 跨行轉帳字串
+     */
+    function buildTwqrUri() {
+      const cleanAcc = sanitizeDigits(state.account);
+      if (!cleanAcc) return '';
+
+      const bankCode = sanitizeDigits(state.bankCode).padStart(3, '0').slice(0, 3) || '812';
+      const paddedAcc = cleanAcc.padStart(16, '0'); // TWQRP 規範帳號須補滿 16 碼
+
+      const base = 'TWQRP://%E5%80%8B%E4%BA%BA%E8%BD%89%E5%B8%B3/158/02/V1';
+      const query = [
+        `D5=${bankCode}`,
+        `D6=${paddedAcc}`,
+        `D10=901`
+      ];
+
+      if (state.amount > 0) {
+        // D1 金額單位為「分」，故乘以 100
+        query.push(`D1=${Math.round(state.amount * 100)}`);
+      }
+      if (state.memo && state.memo.trim().length > 0) {
+        query.push(`D9=${encodeURIComponent(state.memo.trim())}`);
+      }
+
+      return `${base}?${query.join('&')}`;
+    }
+
+    /**
+     * 使用 qrcode-generator 繪製高解析度無模糊 QR Code 到指定 Canvas Context
+     */
+    function drawQrToContext(ctx, text, x, y, size) {
+      // Type 0 自動偵測版本，糾錯等級 M
+      const qr = qrcode(0, 'M');
+      qr.addData(text);
+      qr.make();
+
+      const moduleCount = qr.getModuleCount();
+      const quietZone = 2; // 留白邊距（模組數）
+      const totalModules = moduleCount + quietZone * 2;
+      const cellSize = size / totalModules;
+
+      // 白色背景
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(x, y, size, size);
+
+      // 繪製黑色模組（略微重疊 0.3px 避免高解析度細縫）
+      ctx.fillStyle = '#0F172A';
+      for (let row = 0; row < moduleCount; row++) {
+        for (let col = 0; col < moduleCount; col++) {
+          if (qr.isDark(row, col)) {
+            ctx.fillRect(
+              x + (col + quietZone) * cellSize,
+              y + (row + quietZone) * cellSize,
+              cellSize + 0.35,
+              cellSize + 0.35
+            );
+          }
+        }
+      }
+    }
+
+    // ==========================================
+    // 3. 畫面渲染與即時互動
+    // ==========================================
+    function renderAll() {
+      document.getElementById('displayTitle').textContent = state.title || '今晚取貨轉帳專區';
+      document.getElementById('displayBankCode').textContent = state.bankCode || '812';
+      document.getElementById('displayBankName').textContent = state.bankName || '台新銀行';
+      document.getElementById('displayAccount').textContent = formatAccountDisplay(state.account);
+
+      // 更新金額與備註標籤
+      const badge = document.getElementById('qrModeBadge');
+      if (state.amount > 0) {
+        badge.textContent = `指定金額收款碼：NT$ ${state.amount.toLocaleString()}`;
+        badge.className = 'inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-sm sm:text-base font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-300';
+      } else {
+        badge.textContent = '通用收款碼（請自行輸入金額）';
+        badge.className = 'inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-sm sm:text-base font-extrabold bg-slate-100 text-slate-700 border border-slate-200';
+      }
+
+      const memoBadge = document.getElementById('qrMemoBadge');
+      if (state.memo && state.memo.trim()) {
+        memoBadge.textContent = `備註：${state.memo.trim()}`;
+        memoBadge.classList.remove('hidden');
+      } else {
+        memoBadge.classList.add('hidden');
+      }
+
+      // 渲染主畫面 QR Code
+      const canvas = document.getElementById('qrCanvas');
+      const placeholder = document.getElementById('qrPlaceholder');
+      const setupBanner = document.getElementById('setupBanner');
+
+      if (!state.account) {
+        placeholder.classList.remove('hidden');
+        setupBanner.classList.remove('hidden');
+        return;
+      }
+
+      placeholder.classList.add('hidden');
+      setupBanner.classList.add('hidden');
+
+      const uri = buildTwqrUri();
+      const dpr = window.devicePixelRatio || 2;
+      const renderSize = 360 * dpr;
+      canvas.width = renderSize;
+      canvas.height = renderSize;
+      const ctx = canvas.getContext('2d');
+      drawQrToContext(ctx, uri, 0, 0, renderSize);
+    }
+
+    function onDynamicInputChange() {
+      const rawAmt = document.getElementById('amountInput').value;
+      const parsed = parseInt(rawAmt, 10);
+      state.amount = (!isNaN(parsed) && parsed > 0) ? parsed : 0;
+      state.memo = document.getElementById('memoInput').value || '';
+      renderAll();
+    }
+
+    function addAmount(delta) {
+      state.amount = Math.max(0, (state.amount || 0) + delta);
+      document.getElementById('amountInput').value = state.amount > 0 ? state.amount : '';
+      renderAll();
+    }
+
+    function clearAmount() {
+      state.amount = 0;
+      document.getElementById('amountInput').value = '';
+      renderAll();
+    }
+
+    function clearMemo() {
+      state.memo = '';
+      document.getElementById('memoInput').value = '';
+      renderAll();
+    }
+
+    function resetDynamicInputs() {
+      state.amount = 0;
+      state.memo = '';
+      document.getElementById('amountInput').value = '';
+      document.getElementById('memoInput').value = '';
+      renderAll();
+      showToast('已清除金額與備註', '🧹');
+    }
+
+    // ==========================================
+    // 4. 設定 Modal 與純展示模式
+    // ==========================================
+    function openSettingsModal() {
+      document.getElementById('settingTitle').value = state.title;
+      document.getElementById('settingBankCode').value = state.bankCode;
+      document.getElementById('settingBankName').value = state.bankName;
+      document.getElementById('settingAccount').value = state.account;
+      document.getElementById('settingsModal').classList.remove('hidden');
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('settingsModal').classList.add('hidden');
+    }
+
+    function fillSampleAccount() {
+      document.getElementById('settingTitle').value = '今晚取貨轉帳專區';
+      document.getElementById('settingBankCode').value = '812';
+      document.getElementById('settingBankName').value = '台新銀行';
+      document.getElementById('settingAccount').value = '28881012345678';
+      showToast('已填入範例帳號（請記得換成您的真實帳號）', '💡');
+    }
+
+    function saveSettings() {
+      const title = document.getElementById('settingTitle').value.trim() || '今晚取貨轉帳專區';
+      const bankCode = sanitizeDigits(document.getElementById('settingBankCode').value).slice(0, 3) || '812';
+      const bankName = document.getElementById('settingBankName').value.trim() || '台新銀行';
+      const account = sanitizeDigits(document.getElementById('settingAccount').value);
+
+      if (account.length < 10) {
+        showToast('請輸入正確的銀行帳號（至少 10 碼數字）', '⚠️');
+        return;
+      }
+
+      state.title = title;
+      state.bankCode = bankCode;
+      state.bankName = bankName;
+      state.account = account;
+
+      try {
+        localStorage.setItem(STORAGE_KEYS.title, title);
+        localStorage.setItem(STORAGE_KEYS.bankCode, bankCode);
+        localStorage.setItem(STORAGE_KEYS.bankName, bankName);
+        localStorage.setItem(STORAGE_KEYS.account, account);
+      } catch (e) {
+        console.warn('無法寫入 localStorage:', e);
+      }
+
+      closeSettingsModal();
+      renderAll();
+      showToast('收款帳號已儲存並更新！', '✅');
+    }
+
+    function toggleDisplayMode() {
+      state.isDisplayMode = !state.isDisplayMode;
+      const topBar = document.getElementById('topBar');
+      const operatorPanel = document.getElementById('operatorPanel');
+      const exitBar = document.getElementById('exitKioskBar');
+
+      if (state.isDisplayMode) {
+        topBar.classList.add('hidden');
+        operatorPanel.classList.add('hidden');
+        exitBar.classList.remove('hidden');
+        showToast('已進入純展示模式（適合放平板給客人掃碼）', '🔒');
+      } else {
+        topBar.classList.remove('hidden');
+        operatorPanel.classList.remove('hidden');
+        exitBar.classList.add('hidden');
+        showToast('已退出純展示模式', '🔓');
+      }
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.().catch(() => {
+          showToast('此瀏覽器不支援自動全螢幕，可手動加到主畫面', 'ℹ️');
+        });
+      } else {
+        document.exitFullscreen?.();
+      }
+    }
+
+    // ==========================================
+    // 5. 剪貼簿複製（相容 iFrame 與行動裝置）
+    // ==========================================
+    function copyTextToClipboard(text, successMsg) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.focus();
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg, '📋');
+      } catch (err) {
+        showToast('複製失敗，請手動選取複製', '⚠️');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    function copyAccountOnly() {
+      if (!state.account) {
+        openSettingsModal();
+        return;
+      }
+      copyTextToClipboard(state.account, `已複製純數字帳號：${state.account}`);
+    }
+
+    function copyLineMessage() {
+      if (!state.account) {
+        openSettingsModal();
+        return;
+      }
+      const lines = [
+        `您好，這是本次的轉帳資訊，再麻煩您囉！`,
+        `🏦 銀行代碼：${state.bankCode} ${state.bankName}`,
+        `💳 收款帳號：${formatAccountDisplay(state.account)}`
+      ];
+      if (state.amount > 0) {
+        lines.push(`💰 轉帳金額：NT$ ${state.amount.toLocaleString()}`);
+      }
+      if (state.memo && state.memo.trim()) {
+        lines.push(`📝 備註請填：${state.memo.trim()}`);
+      } else {
+        lines.push(`📝 備註請填：【您的名字】`);
+      }
+      lines.push(`✅ 轉帳完成後再麻煩回傳截圖或告知後五碼，謝謝！`);
+
+      copyTextToClipboard(lines.join('\n'), '已複製 LINE 轉帳訊息，可直接貼上傳送！');
+    }
+
+    // ==========================================
+    // 6. 高解析度靜態海報 / LINE 圖卡匯出 (Canvas PNG)
+    // ==========================================
+    function drawRoundedRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function downloadPoster(type) {
+      if (!state.account) {
+        showToast('請先設定收款帳號再下載圖片', '⚠️');
+        openSettingsModal();
+        return;
+      }
+
+      const uri = buildTwqrUri();
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      const fontStack = '"Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+
+      if (type === 'landscape') {
+        // 1920 x 1080 橫式平板 / A4 列印海報
+        canvas.width = 1920;
+        canvas.height = 1080;
+
+        // 背景
+        ctx.fillStyle = '#F1F5F9';
+        ctx.fillRect(0, 0, 1920, 1080);
+
+        // 頂部台新紅裝飾條
+        ctx.fillStyle = '#DC2626';
+        ctx.fillRect(0, 0, 1920, 20);
+
+        // 主白色圓角卡片
+        drawRoundedRect(ctx, 64, 72, 1792, 944, 48);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fill();
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = '#E2E8F0';
+        ctx.stroke();
+
+        // 左側：大尺寸 QR Code 區
+        const qrBoxSize = 680;
+        const qrX = 140;
+        const qrY = 175;
+        drawRoundedRect(ctx, qrX - 24, qrY - 24, qrBoxSize + 48, qrBoxSize + 48, 36);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fill();
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = '#CBD5E1';
+        ctx.stroke();
+
+        drawQrToContext(ctx, uri, qrX, qrY, qrBoxSize);
+
+        // QR 下方說明
+        ctx.fillStyle = '#475569';
+        ctx.font = `700 28px ${fontStack}`;
+        ctx.textAlign = 'center';
+        ctx.fillText('TWQR 支援各大銀行網銀 App / 台灣 Pay / 郵局 App 掃碼', qrX + qrBoxSize / 2, 935);
+
+        // 右側：資訊區
+        const rightX = 940;
+        ctx.textAlign = 'left';
+
+        // 主標題
+        ctx.fillStyle = '#0F172A';
+        ctx.font = `900 68px ${fontStack}`;
+        ctx.fillText(state.title || '今晚取貨轉帳專區', rightX, 230);
+
+        // 金額 / 通用標籤
+        const badgeText = state.amount > 0
+          ? `指定金額：NT$ ${state.amount.toLocaleString()}${state.memo ? '（' + state.memo.trim() + '）' : ''}`
+          : `通用收款碼（請自行輸入金額）`;
+        drawRoundedRect(ctx, rightX, 265, 820, 74, 20);
+        ctx.fillStyle = state.amount > 0 ? '#D1FAE5' : '#F1F5F9';
+        ctx.fill();
+        ctx.fillStyle = state.amount > 0 ? '#065F46' : '#334155';
+        ctx.font = `800 34px ${fontStack}`;
+        ctx.fillText(badgeText, rightX + 28, 314);
+
+        // 銀行代碼
+        ctx.fillStyle = '#64748B';
+        ctx.font = `700 28px ${fontStack}`;
+        ctx.fillText('收款銀行代碼', rightX, 415);
+
+        drawRoundedRect(ctx, rightX, 435, 130, 72, 16);
+        ctx.fillStyle = '#DC2626';
+        ctx.fill();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = `900 44px ${fontStack}`;
+        ctx.textAlign = 'center';
+        ctx.fillText(state.bankCode || '812', rightX + 65, 487);
+
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#0F172A';
+        ctx.font = `900 52px ${fontStack}`;
+        ctx.fillText(state.bankName || '台新銀行', rightX + 155, 489);
+
+        // 轉帳帳號
+        ctx.fillStyle = '#64748B';
+        ctx.font = `700 28px ${fontStack}`;
+        ctx.fillText('轉帳收款帳號', rightX, 585);
+
+        ctx.fillStyle = '#0F172A';
+        ctx.font = `900 66px ${fontStack}`;
+        ctx.fillText(formatAccountDisplay(state.account), rightX, 665);
+
+        // 紅色防呆提醒框
+        drawRoundedRect(ctx, rightX, 725, 820, 210, 28);
+        ctx.fillStyle = '#FEF2F2';
+        ctx.fill();
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = '#FECACA';
+        ctx.stroke();
+
+        ctx.fillStyle = '#B91C1C';
+        ctx.font = `900 42px ${fontStack}`;
+        ctx.fillText('⚠️ 轉帳備註請填寫【您的名字】', rightX + 36, 805);
+        ctx.fillStyle = '#991B1B';
+        ctx.font = `700 32px ${fontStack}`;
+        ctx.fillText('轉帳完成後，請出示交易成功畫面', rightX + 36, 865);
+        ctx.fillText('給現場工作人員確認，謝謝配合！', rightX + 36, 910);
+
+        triggerDownload(canvas, `TWQR_橫式收款海報_${state.account.slice(-5)}.png`);
+        showToast('已下載 1920×1080 橫式海報！', '🖼️');
+
+      } else {
+        // 1080 x 1440 傳 LINE 專用直式圖卡
+        canvas.width = 1080;
+        canvas.height = 1440;
+
+        ctx.fillStyle = '#F8FAFC';
+        ctx.fillRect(0, 0, 1080, 1440);
+
+        // 頂部紅條
+        ctx.fillStyle = '#DC2626';
+        ctx.fillRect(0, 0, 1080, 24);
+
+        // 主白卡
+        drawRoundedRect(ctx, 48, 64, 984, 1320, 44);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fill();
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = '#E2E8F0';
+        ctx.stroke();
+
+        ctx.textAlign = 'center';
+
+        // 標題
+        ctx.fillStyle = '#0F172A';
+        ctx.font = `900 58px ${fontStack}`;
+        ctx.fillText(state.title || '轉帳收款資訊', 540, 165);
+
+        // 金額/備註徽章
+        const badgeText = state.amount > 0
+          ? `應付金額：NT$ ${state.amount.toLocaleString()}${state.memo ? '（' + state.memo.trim() + '）' : ''}`
+          : (state.memo ? `備註：${state.memo.trim()}` : '請使用網銀 App 掃碼轉帳');
+        drawRoundedRect(ctx, 110, 200, 860, 74, 37);
+        ctx.fillStyle = state.amount > 0 ? '#D1FAE5' : '#F1F5F9';
+        ctx.fill();
+        ctx.fillStyle = state.amount > 0 ? '#065F46' : '#334155';
+        ctx.font = `800 34px ${fontStack}`;
+        ctx.fillText(badgeText, 540, 250);
+
+        // 中央大 QR Code
+        const qrSize = 560;
+        const qrX = (1080 - qrSize) / 2;
+        const qrY = 315;
+        drawRoundedRect(ctx, qrX - 20, qrY - 20, qrSize + 40, qrSize + 40, 32);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fill();
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = '#CBD5E1';
+        ctx.stroke();
+
+        drawQrToContext(ctx, uri, qrX, qrY, qrSize);
+
+        // 支援說明
+        ctx.fillStyle = '#64748B';
+        ctx.font = `700 26px ${fontStack}`;
+        ctx.fillText('TWQR 支援各大銀行網銀 App / 台灣 Pay / 郵局 App', 540, 945);
+
+        // 銀行與帳號
+        ctx.fillStyle = '#DC2626';
+        ctx.font = `900 42px ${fontStack}`;
+        ctx.fillText(`${state.bankCode || '812'} ${state.bankName || '台新銀行'}`, 540, 1025);
+
+        ctx.fillStyle = '#0F172A';
+        ctx.font = `900 62px ${fontStack}`;
+        ctx.fillText(formatAccountDisplay(state.account), 540, 1105);
+
+        // 底部紅色防呆框
+        drawRoundedRect(ctx, 96, 1155, 888, 175, 28);
+        ctx.fillStyle = '#FEF2F2';
+        ctx.fill();
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = '#FECACA';
+        ctx.stroke();
+
+        ctx.fillStyle = '#B91C1C';
+        ctx.font = `900 38px ${fontStack}`;
+        ctx.fillText('⚠️ 轉帳備註請填寫【您的名字】', 540, 1228);
+        ctx.fillStyle = '#991B1B';
+        ctx.font = `700 30px ${fontStack}`;
+        ctx.fillText('轉帳完成後請回傳成功畫面，謝謝您！', 540, 1288);
+
+        const suffix = state.memo ? `_${state.memo.trim()}` : '';
+        triggerDownload(canvas, `TWQR_LINE圖卡${suffix}.png`);
+        showToast('已下載 1080×1440 LINE 專用圖卡！', '📱');
+      }
+    }
+
+    function triggerDownload(canvas, filename) {
+      const link = document.createElement('a');
+      link.download = filename;
+      link.href = canvas.toDataURL('image/png');
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    // ==========================================
+    // 7. Toast 提示系統
+    // ==========================================
+    function showToast(message, icon = '✅') {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastIcon').textContent = icon;
+      document.getElementById('toastMsg').textContent = message;
+
+      toast.classList.remove('hidden');
+      toast.classList.remove('toast-enter');
+      void toast.offsetWidth; // 重新觸發動畫
+      toast.classList.add('toast-enter');
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2800);
+    }
+  </script>
+</body>
+</html>
