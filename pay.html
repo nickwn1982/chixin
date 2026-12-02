@@ -305,6 +305,30 @@
     </div>
   </div>
 
+  <!-- 圖片預覽 Modal（不支援分享檔案時使用：長按儲存 / 電腦版下載） -->
+  <div id="imagePreviewModal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4" onclick="if (event.target === this) closeImagePreview()">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-lg w-full max-h-[92vh] p-5 flex flex-col gap-3">
+      <div class="flex items-center justify-between">
+        <h3 id="previewTitle" class="text-base sm:text-lg font-black text-slate-900">🖼️ 圖片預覽</h3>
+        <button onclick="closeImagePreview()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold flex items-center justify-center">✕</button>
+      </div>
+      <p class="rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-sm font-bold px-3 py-2">
+        📲 長按圖片即可儲存到「照片」
+      </p>
+      <div class="flex-1 min-h-0 overflow-auto flex items-center justify-center bg-slate-100 rounded-2xl p-2">
+        <img id="previewImg" alt="收款圖片預覽" class="max-w-full max-h-[60vh] object-contain rounded-xl shadow" style="-webkit-touch-callout: default;" />
+      </div>
+      <div class="flex gap-2">
+        <a id="previewDownloadLink" href="#" download="TWQR.png" class="flex-1 py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-sm text-center transition">
+          ⬇️ 下載圖片（電腦版）
+        </a>
+        <button onclick="closeImagePreview()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold transition">
+          關閉
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast 訊息提示 -->
   <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl bg-slate-900 text-white text-sm font-bold shadow-xl flex items-center gap-2 whitespace-nowrap">
     <span id="toastIcon">✅</span>
@@ -808,8 +832,7 @@
         ctx.fillText('轉帳完成後，請出示交易成功畫面', rightX + 36, 865);
         ctx.fillText('給現場工作人員確認，謝謝配合！', rightX + 36, 910);
 
-        triggerDownload(canvas, `TWQR_橫式收款海報_${state.account.slice(-5)}.png`);
-        showToast('已下載 1920×1080 橫式海報！', '🖼️');
+        exportCanvasImage(canvas, `TWQR_橫式收款海報_${state.account.slice(-5)}.png`, '1920×1080 橫式海報');
 
       } else {
         // 1080 x 1440 傳 LINE 專用直式圖卡
@@ -892,18 +915,68 @@
         ctx.fillText('轉帳完成後請回傳成功畫面，謝謝您！', 540, 1288);
 
         const suffix = state.memo ? `_${state.memo.trim()}` : '';
-        triggerDownload(canvas, `TWQR_LINE圖卡${suffix}.png`);
-        showToast('已下載 1080×1440 LINE 專用圖卡！', '📱');
+        exportCanvasImage(canvas, `TWQR_LINE圖卡${suffix}.png`, '1080×1440 LINE 圖卡');
       }
     }
 
-    function triggerDownload(canvas, filename) {
-      const link = document.createElement('a');
+    let previewObjectUrl = null;
+
+    // iPhone / iPad（iPadOS 會偽裝成 Mac，需用觸控點數判斷）/ Android
+    function isMobileDevice() {
+      const ua = navigator.userAgent || '';
+      return /iPhone|iPad|iPod|Android/i.test(ua) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    }
+
+    /**
+     * 匯出 Canvas 圖片（不使用 data: URL，避免 iPadOS Safari 無法下載）
+     * 1. 行動裝置優先使用 Web Share API 分享檔案 → 可直接「儲存影像」或傳 LINE
+     * 2. 不支援分享檔案（或電腦版）→ 開啟圖片預覽彈窗，可長按儲存或按下載
+     */
+    function exportCanvasImage(canvas, filename, label) {
+      canvas.toBlob(async (blob) => {
+        if (!blob) {
+          showToast('圖片產生失敗，請再試一次', '⚠️');
+          return;
+        }
+
+        if (isMobileDevice() && navigator.share && navigator.canShare) {
+          try {
+            const file = new File([blob], filename, { type: 'image/png' });
+            if (navigator.canShare({ files: [file] })) {
+              await navigator.share({ files: [file] });
+              showToast(`已開啟分享：${label}`, '📤');
+              return;
+            }
+          } catch (err) {
+            if (err && err.name === 'AbortError') return; // 使用者自行取消分享
+            console.warn('Web Share 失敗，改用預覽彈窗：', err);
+          }
+        }
+
+        openImagePreview(blob, filename, label);
+      }, 'image/png');
+    }
+
+    function openImagePreview(blob, filename, label) {
+      if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
+      previewObjectUrl = URL.createObjectURL(blob);
+
+      document.getElementById('previewTitle').textContent = `🖼️ ${label}`;
+      document.getElementById('previewImg').src = previewObjectUrl;
+      const link = document.getElementById('previewDownloadLink');
+      link.href = previewObjectUrl;
       link.download = filename;
-      link.href = canvas.toDataURL('image/png');
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
+      document.getElementById('imagePreviewModal').classList.remove('hidden');
+    }
+
+    function closeImagePreview() {
+      document.getElementById('imagePreviewModal').classList.add('hidden');
+      document.getElementById('previewImg').removeAttribute('src');
+      if (previewObjectUrl) {
+        URL.revokeObjectURL(previewObjectUrl);
+        previewObjectUrl = null;
+      }
     }
 
     // ==========================================
