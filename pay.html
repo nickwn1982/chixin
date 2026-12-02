@@ -174,10 +174,10 @@
           <!-- 醒目紅色防呆提醒 -->
           <div class="rounded-2xl bg-red-50 border-2 border-red-200 p-4 text-red-800">
             <p class="text-base sm:text-lg font-black leading-snug">
-              ⚠️ 轉帳備註請填寫【您的名字】
+              ⚠️ 轉帳完成後，請出示「含帳號末五碼」的成功畫面
             </p>
             <p class="text-xs sm:text-sm font-bold text-red-700 mt-1">
-              轉帳完成後，請出示「交易成功畫面」給現場工作人員確認！
+              現場核對金額與帳號末五碼後即可取貨，謝謝您！
             </p>
           </div>
         </div>
@@ -696,10 +696,8 @@
       }
       if (state.memo && state.memo.trim()) {
         lines.push(`📝 備註請填：${state.memo.trim()}`);
-      } else {
-        lines.push(`📝 備註請填：【您的名字】`);
       }
-      lines.push(`✅ 轉帳完成後再麻煩回傳截圖或告知後五碼，謝謝！`);
+      lines.push(`✅ 轉帳完成後，請回傳「含帳號末五碼」的成功畫面，謝謝！`);
 
       copyTextToClipboard(lines.join('\n'), '已複製 LINE 轉帳訊息，可直接貼上傳送！');
     }
@@ -715,6 +713,19 @@
       ctx.arcTo(x, y + h, x, y, r);
       ctx.arcTo(x, y, x + w, y, r);
       ctx.closePath();
+    }
+
+    /**
+     * 繪製文字並自動縮小字級，確保不超過 maxWidth（避免超出紅框）
+     */
+    function fillTextFit(ctx, text, x, y, maxWidth, weight, size, fontStack, minSize = 20) {
+      let fontSize = size;
+      ctx.font = `${weight} ${fontSize}px ${fontStack}`;
+      while (ctx.measureText(text).width > maxWidth && fontSize > minSize) {
+        fontSize -= 1;
+        ctx.font = `${weight} ${fontSize}px ${fontStack}`;
+      }
+      ctx.fillText(text, x, y);
     }
 
     function downloadPoster(type) {
@@ -824,13 +835,12 @@
         ctx.strokeStyle = '#FECACA';
         ctx.stroke();
 
+        const boxTextW = 820 - 72;
         ctx.fillStyle = '#B91C1C';
-        ctx.font = `900 42px ${fontStack}`;
-        ctx.fillText('⚠️ 轉帳備註請填寫【您的名字】', rightX + 36, 805);
+        fillTextFit(ctx, '⚠️ 轉帳完成後，請出示', rightX + 36, 790, boxTextW, 900, 40, fontStack);
+        fillTextFit(ctx, '「含帳號末五碼」的成功畫面', rightX + 36, 842, boxTextW, 900, 40, fontStack);
         ctx.fillStyle = '#991B1B';
-        ctx.font = `700 32px ${fontStack}`;
-        ctx.fillText('轉帳完成後，請出示交易成功畫面', rightX + 36, 865);
-        ctx.fillText('給現場工作人員確認，謝謝配合！', rightX + 36, 910);
+        fillTextFit(ctx, '現場核對金額與帳號末五碼後即可取貨，謝謝您！', rightX + 36, 900, boxTextW, 700, 30, fontStack);
 
         exportCanvasImage(canvas, `TWQR_橫式收款海報_${state.account.slice(-5)}.png`, '1920×1080 橫式海報');
 
@@ -908,11 +918,9 @@
         ctx.stroke();
 
         ctx.fillStyle = '#B91C1C';
-        ctx.font = `900 38px ${fontStack}`;
-        ctx.fillText('⚠️ 轉帳備註請填寫【您的名字】', 540, 1228);
+        fillTextFit(ctx, '⚠️ 轉帳完成後，請出示「含帳號末五碼」的成功畫面', 540, 1228, 820, 900, 38, fontStack);
         ctx.fillStyle = '#991B1B';
-        ctx.font = `700 30px ${fontStack}`;
-        ctx.fillText('轉帳完成後請回傳成功畫面，謝謝您！', 540, 1288);
+        fillTextFit(ctx, '轉帳完成後請回傳「含帳號末五碼」的成功畫面，謝謝您！', 540, 1288, 820, 700, 30, fontStack);
 
         const suffix = state.memo ? `_${state.memo.trim()}` : '';
         exportCanvasImage(canvas, `TWQR_LINE圖卡${suffix}.png`, '1080×1440 LINE 圖卡');
